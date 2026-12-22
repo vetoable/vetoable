@@ -1,0 +1,425 @@
+name: ci
+
+on:
+  pull_request:
+  # After a merge only a cheap build runs (the PR already ran everything); workflow_dispatch runs it all.
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version of the pack job (empty: 0.1.0-preview.<run number>). Set it for the run whose files are published."
+        required: false
+        default: ""
+  # Weekly: only newest-microsoft runs, so a new upstream Microsoft release is noticed without waiting for a PR.
+  schedule:
+    - cron: "23 5 * * 1"
+
+# A newer push to the same PR/branch cancels the older run.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# RUNS_ON (repo variable, JSON): the self-hosted runner labels. Unset = GitHub-hosted ubuntu-latest. Every job also works on
+# ubuntu-latest (Docker for the Testcontainers matrix and the sandbox image is there; nothing refers to a machine path);
+# what is specific to the self-hosted machine is guarded by runner.environment == 'self-hosted'. Only the `windows` job names
+# its runner, because the label is the point of it.
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # Which parts changed. A skipped job counts as passed for required checks.
+  changes:
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    if: github.event_name != 'push' && github.event_name != 'schedule'
+    outputs:
+      sandbox: ${{ steps.f.outputs.sandbox }}
+      windows: ${{ steps.f.outputs.windows }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        id: f
+        with:
+          filters: |
+            sandbox:
+              - 'samples/Vetoable.Sandbox/**'
+              - 'web/**'
+              - 'src/**'
+              - 'openapi/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            windows:
+              - 'web/**'
+              - 'src/Vetoable.AspNetCore/ui/**'
+              - 'openapi/**'
+              - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+
+  # Push to main: only proves the merge builds.
+  build-main:
+    if: github.event_name == 'push'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Vetoable.slnx -c Release
+
+  build-and-test:
+    if: github.event_name != 'push' && github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          # 8 and 9 run the network guard's mechanism tests (ADR 0018 §1): a framework is supported only where they pass.
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: The SQLite copies of the matrix tests are still copies
+        run: python3 -I .github/scripts/check-sqlite-copies.py
+      - run: dotnet restore Vetoable.slnx
+      - run: dotnet build Vetoable.slnx --no-restore -c Release
+      - name: Chromium for the browser tests
+        # playwright.ps1 is a wrapper around the driver shipped next to the test assembly; call the driver (no pwsh needed).
+        # --with-deps installs apt packages: Linux only.
+        run: |
+          drv=tests/Vetoable.E2E.Tests/bin/Release/net10.0/.playwright
+          node_bin=$(ls "$drv"/node/*/node | head -1)
+          deps=""; [ "$RUNNER_OS" = "Linux" ] && deps="--with-deps"
+          "$node_bin" "$drv/package/cli.js" install $deps chromium
+      # Unit, bUnit, CLI, sample scenario, and the matrix on SQLite, PostgreSQL and SQL Server (Testcontainers uses the runner's Docker).
+      - env:
+          # A shared self-hosted machine is slower: a longer SQL command timeout in the matrix (same assertions).
+          VETOABLE_TEST_SQL_TIMEOUT: ${{ runner.environment == 'self-hosted' && '120' || '' }}
+        run: >
+          dotnet test Vetoable.slnx --no-build -c Release
+          --blame-hang-timeout 20m --blame-hang-dump-type mini
+          --collect:"XPlat Code Coverage" --results-directory coverage
+          --logger "trx;LogFileName=results.trx"
+          ${{ runner.environment == 'self-hosted' && '-- xUnit.MaxParallelThreads=2' || '' }}
+      # Each failure with its own words (assertion messages, test output, hang/blame files), whatever the outcome.
+      - name: Upload .NET test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
+        with:
+          name: dotnet-test-results
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            coverage/**/*.trx
+            coverage/**/Sequence_*.xml
+            coverage/**/*.log
+      # The README's "Try it", typed as a reader would after a clone: the demo starts with the README's own command (no
+      # environment from here) and answers what the README shows. After the tests: it uses the README's fixed port.
+      - name: The README's "Try it" commands give the documented answer
+        run: python3 -I .github/scripts/check-readme-try-it.py
+      - name: Coverage threshold
+        run: |
+          dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"TextSummary;Cobertura" \
+            -assemblyfilters:"+Vetoable.*;-*.Tests;-Vetoable.Sandbox"
+          cat coverage/report/Summary.txt
+          line=$(grep -m1 'Line coverage' coverage/report/Summary.txt | grep -oE '[0-9]+(\.[0-9]+)?' | head -1)
+          echo "line coverage: $line%"
+          awk -v l="$line" 'BEGIN { exit (l < 90) }' || { echo "Line coverage below 90% (it was 94.2% when this was set)"; exit 1; }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
+        if: always()
+        with:
+          name: test-results
+          path: |
+            coverage/report
+            **/TestResults/*.trx
+
+  # The newest stable Microsoft.Extensions.AI and Microsoft Agent Framework (the lower bounds stay as published; the build above
+  # proves them). Only the versions change here: Directory.Packages.props reads MeaiAbstractionsVersion, the test project reads
+  # TestMeaiVersion and TestAgentsAiVersion. Builds and runs the unit tests of everything that touches those packages.
+  newest-microsoft:
+    if: github.event_name != 'push'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Pick the newest stable versions
+        run: |
+          echo "MEAI=$(python3 -I .github/scripts/newest-stable.py Microsoft.Extensions.AI)" >> "$GITHUB_ENV"
+          echo "AGENTS_AI=$(python3 -I .github/scripts/newest-stable.py Microsoft.Agents.AI)" >> "$GITHUB_ENV"
+      - run: echo "Microsoft.Extensions.AI $MEAI, Microsoft.Agents.AI $AGENTS_AI (published lower bound of the abstractions stays 10.11.0)"
+      - name: Unit tests on the newest packages
+        run: |
+          set -e
+          for t in Vetoable.Agent.Tests Vetoable.AspNetCore.Tests Vetoable.Blazor.Tests; do
+            dotnet test tests/$t -c Release \
+              -p:MeaiAbstractionsVersion="$MEAI" -p:TestMeaiVersion="$MEAI" -p:TestAgentsAiVersion="$AGENTS_AI" \
+              --blame-hang-timeout 10m
+          done
+      # The tests above must really have run on those versions: read what the Agent.Tests and Vetoable.Agent restores resolved.
+      - name: Check the resolved versions
+        run: |
+          python3 -I - <<'PY'
+          import json, os, sys
+          want = {
+              "tests/Vetoable.Agent.Tests": {"Microsoft.Extensions.AI.Abstractions": os.environ["MEAI"],
+                                             "Microsoft.Extensions.AI": os.environ["MEAI"],
+                                             "Microsoft.Agents.AI": os.environ["AGENTS_AI"]},
+              # the library itself: the MeaiAbstractionsVersion override reached src/, not only the test project
+              "src/Vetoable.Agent": {"Microsoft.Extensions.AI.Abstractions": os.environ["MEAI"]},
+          }
+          bad = False
+          for project, packages in want.items():
+              libs = json.load(open(project + "/obj/project.assets.json"))["libraries"]
+              for name, version in packages.items():
+                  got = [k.split("/")[1] for k in libs if k.split("/")[0] == name]
+                  print(project, name, got, "wanted", version)
+                  if got != [version]:
+                      bad = True
+          sys.exit(int(bad))
+          PY
+
+  # The weekly run has no PR to turn red: open one issue (not a second while it is open) so someone notices. A job of its own,
+  # so issues: write never reaches the job that runs PR code; plain curl and jq, because the runner has no gh.
+  newest-microsoft-alert:
+    needs: newest-microsoft
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Weekly check on the newest Microsoft packages failed"
+        run: |
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/issues"
+          h=(-fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          if ! curl "${h[@]}" "$api?state=open&per_page=100" | jq -e --arg t "$TITLE" 'any(.[]; .title == $t)' >/dev/null; then
+            jq -n --arg t "$TITLE" --arg b "A newer stable Microsoft.Extensions.AI or Microsoft.Agents.AI broke the build or the tests: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{title:$t, body:$b}' \
+              | curl "${h[@]}" -X POST "$api" --data @-
+          fi
+
+  # The windows (web/: @vetoable/client and @vetoable/elements): unit, contract and component tests in real Chromium with
+  # the 80% coverage gate, the build of the bundle, and the check that Vetoable.AspNetCore ships that build (ADR 0016 §17).
+  windows-web:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.windows == 'true'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Chromium for Vitest browser mode
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - run: npm run typecheck
+      - run: npm run coverage
+      - run: npm run build
+      - name: The shipped bundle is the build
+        run: git diff --exit-code -- ../src/Vetoable.AspNetCore/ui/vetoable-elements.js
+      # What npm pack would publish: name, license, repository, README, LICENSE; no tests, sources or machine paths.
+      - name: npm package contents
+        run: python3 -I ../.github/scripts/check-npm-packages.py
+
+  # The sandbox front end (samples/Vetoable.Sandbox/web): unit tests, production build, the forbidden-words scan,
+  # and the Playwright story and break-it scenes in mock mode (the mock build allows ?mock=1; production does not).
+  sandbox-web:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sandbox == 'true'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: samples/Vetoable.Sandbox/web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: samples/Vetoable.Sandbox/web/package-lock.json
+      - run: npm ci
+      # Unit tests with the coverage gate: at least 80% lines/branches/functions/statements (vite.config.ts).
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: npm run scan
+      - name: Chromium for Playwright
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      # The questions e2e runs axe from web/node_modules (axe-core is a dependency of web/, not of the sandbox).
+      - name: web dependencies for axe
+        run: npm ci --ignore-scripts
+        working-directory: web
+      - run: npm run e2e
+        env:
+          E2E_WORKERS: ${{ runner.environment == 'self-hosted' && '1' || '' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
+        if: always()
+        with:
+          name: sandbox-e2e
+          path: |
+            samples/Vetoable.Sandbox/web/e2e-screens
+            samples/Vetoable.Sandbox/web/test-results
+
+  # The public sandbox image builds (SPA + host, snippet cut, chiseled runtime), answers /healthz with its security headers,
+  # and passes the live E2E against the image itself - its own SPA, its own API: the story and every break-it scene on a
+  # laptop, and the story at phone size (360 px, dark).
+  sandbox-docker:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sandbox == 'true'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      # Names and port are per run: the runner machine may host other containers (a fixed name or 8080 would collide).
+      - run: docker build -f samples/Vetoable.Sandbox/Dockerfile -t vetoable-sandbox:ci-${{ github.run_id }} .
+      - name: Start the image
+        # CI only: a higher new-cell limit, because every E2E test opens its own sandbox from the same address.
+        # Host port is chosen by Docker (-p 127.0.0.1::8080), then read back.
+        run: |
+          docker run -d --name vsbx-ci-${{ github.run_id }} -p 127.0.0.1::8080 -e Sandbox__Limits__CellsPerMinutePerIp=1000 vetoable-sandbox:ci-${{ github.run_id }}
+          port=$(docker port vsbx-ci-${{ github.run_id }} 8080/tcp | head -1 | sed 's/.*://')
+          echo "SANDBOX_URL=http://127.0.0.1:$port" >> "$GITHUB_ENV"
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:$port/healthz && break; sleep 1; done
+          curl -fsSI http://127.0.0.1:$port/ | grep -i "content-security-policy"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: samples/Vetoable.Sandbox/web/package-lock.json
+      - name: Live E2E against the running image
+        working-directory: samples/Vetoable.Sandbox/web
+        run: |
+          npm ci
+          npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+          E2E_BASE_URL=$SANDBOX_URL npx playwright test
+      - if: always()
+        # Only this run's container and image.
+        run: |
+          docker logs vsbx-ci-${{ github.run_id }} | tail -200 || true
+          docker rm -f vsbx-ci-${{ github.run_id }} || true
+          docker rmi vetoable-sandbox:ci-${{ github.run_id }} || true
+          # Self-hosted only: that runner shares one disk and one Docker daemon with everything else on the machine: drop build
+          # cache older than a day, so the per-PR image builds don't pile up (≈12 GB in one busy day). Recent layers stay for
+          # speed. This is the whole daemon's build cache, the owner's own builds included; images, containers, volumes stay.
+          # A GitHub-hosted runner is thrown away after the job.
+          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then docker builder prune -f --filter until=24h || true; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
+        if: always()
+        with:
+          name: sandbox-live-e2e
+          path: |
+            samples/Vetoable.Sandbox/web/e2e-screens
+            samples/Vetoable.Sandbox/web/test-results
+
+  # Packs every package with an SBOM (Microsoft.Sbom.Targets, SPDX 2.2), checks what is inside (paths, no .pdb, no secrets,
+  # no machine paths, the SBOM present), then (public repo only) attests the build provenance. docs/supply-chain.md.
+  pack:
+    needs: build-and-test
+    if: github.event_name != 'push' && github.event_name != 'schedule'
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    permissions:
+      contents: read
+      id-token: write       # for the attestation (only used when the repository is public)
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      # GITHUB_ACTIONS=true makes the build deterministic with source paths mapped to /_/ (src/Directory.Build.props).
+      - env:
+          # Through the environment, not pasted into the script: the input is text typed by a person.
+          PACK_VERSION: ${{ inputs.version || format('0.1.0-preview.{0}', github.run_number) }}
+        run: dotnet pack Vetoable.slnx -c Release -o packages "/p:Version=$PACK_VERSION"
+      - name: Package contents (allow-list, SBOM, no .pdb, no secrets, no machine paths)
+        run: python3 -I .github/scripts/check-package-contents.py packages
+      # Attestations on a private repository need GitHub Enterprise: so only a public repository. Only a manual run (a full CI
+      # run of main, or of the release candidate): a PR's packages are never released, and a push to main does not pack (it only
+      # builds). A release workflow must attest the very file it pushes to nuget.org (docs/supply-chain.md).
+      - name: Attest build provenance
+        if: github.event.repository.private == false && github.event_name == 'workflow_dispatch'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: packages/*.nupkg
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()   # a failed content check leaves the packages to inspect
+        continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
+        with:
+          name: packages
+          path: |
+            packages/*.nupkg
+            packages/*.snupkg
+
+  # The unit tests on Windows (the packages are used there too): everything that needs no Linux container. The PostgreSQL and
+  # SQL Server matrix (Testcontainers) and the browser tests stay on Linux. A Windows minute costs twice a Linux one while the
+  # repository is private, so a pull request runs this only once the repository is public; a manual run always does.
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.repository.private == false)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Vetoable.slnx -c Release
+      - name: Unit tests (no Docker)
+        run: |
+          set -e
+          for t in Core Agent EntityFrameworkCore AspNetCore Blazor Mcp Analyzers Cli; do
+            dotnet test tests/Vetoable.$t.Tests -c Release --no-build --blame-hang-timeout 10m
+          done
+
+  # The one required check: fails if any job failed or was cancelled, or if the path filter itself failed.
+  ci-ok:
+    if: always()
+    needs: [changes, build-main, build-and-test, newest-microsoft, windows-web, sandbox-web, sandbox-docker, pack, windows]
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "$NEEDS" | python3 -c '
+          import json,sys,os
+          n=json.load(sys.stdin); push=os.environ["EVENT"] in ("push","schedule")
+          bad=[]
+          for k,v in n.items():
+              r=v["result"]
+              if r in ("failure","cancelled"): bad.append(k+"="+r)
+              if r=="skipped" and k=="changes" and not push: bad.append("changes=skipped")
+          print(json.dumps({k:v["result"] for k,v in n.items()}))
+          if bad: sys.exit("not ok: "+", ".join(bad))'

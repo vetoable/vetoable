@@ -1,0 +1,18 @@
+# Shared Stryker settings for the nightly mutation run (.github/workflows/mutation.yml). The test projects, the project to
+# mutate and the break score are per project and stay in the workflow.
+stryker-config:
+  # Each mutant runs only the tests that reach it, so the slow AspNetCore tests run only for the code they touch.
+  coverage-analysis: perTest
+  # At most 4 test hosts: the Mac is shared with the CI runner and a VM.
+  concurrency: 4
+  # A mutant that loops forever is stopped after the test's normal time plus 10 s and counted as Timeout (killed).
+  additional-timeout: 10000
+  ignore-methods:
+    # Log lines: no test reads the log, and a test that did would pin prose. What a refusal says to a person is in
+    # StatusReasons, EffectText and the Vetoable*Exception messages, and those stay mutated.
+    - "*.LogInformation"
+    - "*.LogWarning"
+    # Developer-facing messages for a broken setup or a programming error (a missing service, a bad vetoable.json). Tests
+    # check that these throw, not their sentences. The code that decides to throw is still mutated.
+    - "InvalidOperationException.ctor"
+    - "FileNotFoundException.ctor"

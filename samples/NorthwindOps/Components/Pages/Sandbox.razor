@@ -1,0 +1,185 @@
+@page "/"
+@using Microsoft.EntityFrameworkCore
+@using Vetoable
+@implements IDisposable
+@inject IServiceScopeFactory Scopes
+@inject IChangeSetStore Store
+@inject DemoFeed Feed
+
+@* DEMO ONLY: the whole story on one screen. A customer complains, the agent reacts on its own, people approve, the history
+   grows. Who approves is a button here; a real app uses its own sign-in. *@
+
+<div class="sb">
+    <header class="sb-top">
+        <span class="sb-brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="i" d="M13 5v30" style="fill:none" stroke-width="4" stroke-linecap="round"/><path d="M27 9v5c0 8-14 8-14 16" fill="none" stroke="#e4002b" stroke-width="4" stroke-linecap="round"/><circle cx="27" cy="9" r="4" fill="#e4002b"/><circle class="i" cx="13" cy="30" r="4"/></svg>Vetoable sandbox</span>
+        <span class="sb-sub">A small wholesale shop with an AI assistant. Nothing the assistant proposes changes the data until two people approve.</span>
+    </header>
+
+    <div class="sb-cols">
+        <section class="sb-col">
+            <h2><span class="n">1</span>A customer complains</h2>
+            <label for="order">Order</label>
+            <select id="order" @bind="_orderId">
+                @foreach (var o in _orders)
+                {
+                    <option value="@o.Id">@o.Id · @o.Company · @o.Total.ToString("0.00")</option>
+                }
+            </select>
+            <label for="ask">Asks for a refund of</label>
+            <input id="ask" type="number" min="1" step="1" @bind="_ask" />
+            <label for="text">Message</label>
+            <textarea id="text" rows="3" @bind="_text"></textarea>
+            <button class="sb-primary" @onclick="Complain" disabled="@_sending">Send complaint</button>
+            @if (_error is not null) { <p class="sb-error" role="alert">@_error</p> }
+
+            @if (_orders.FirstOrDefault(o => o.Id == _orderId) is { } shown)
+            {
+                <div class="sb-order">
+                    <div class="sb-k">Order @shown.Id in the shop's database</div>
+                    <div class="sb-row"><span>Total</span><b>@shown.Total.ToString("0.00")</b></div>
+                    <div class="sb-row"><span>Refunded</span><b class="@(shown.Refunded > 0 ? "chg" : "")">@shown.Refunded.ToString("0.00")</b></div>
+                    <div class="sb-row"><span>Status</span><b class="@(shown.Status != "Shipped" ? "chg" : "")">@shown.Status</b></div>
+                </div>
+            }
+        </section>
+
+        <section class="sb-col">
+            <h2><span class="n">2</span>The assistant acts</h2>
+            <p class="sb-hint">It starts on its own when the complaint is saved, works for Priya from support, and may only propose.</p>
+            @if (_agent.Count == 0)
+            {
+                <p class="sb-empty">Waiting for a complaint.</p>
+            }
+            <ol class="sb-steps">
+                @foreach (var f in _agent)
+                {
+                    <li class="@(f.ChangeSetId is null ? "" : "key")"><time>@f.At.ToLocalTime().ToString("HH:mm:ss")</time>@f.Text</li>
+                }
+            </ol>
+        </section>
+
+        <section class="sb-col">
+            <h2><span class="n">3</span>People approve</h2>
+            <div class="sb-tabs" role="tablist">
+                @foreach (var (id, label) in People)
+                {
+                    <button role="tab" aria-selected="@(_as == id)" class="@(_as == id ? "on" : "")" @onclick="() => _as = id">@label</button>
+                }
+            </div>
+            <p class="sb-hint">@(_as == "priya" ? "Priya asked through the assistant, so Priya can withdraw but never approve." : "Two approvals are needed. Approve as Nora, then as Marcus.")</p>
+            <Vetoable.Blazor.VetoableApprovals Person="@(_ => Principal.Human(_as))"
+                Statuses="@([ChangeSetStatus.Pending, ChangeSetStatus.Approved, ChangeSetStatus.Applied])" />
+        </section>
+    </div>
+
+    <section class="sb-history">
+        <h2>History</h2>
+        @if (_history.Count == 0)
+        {
+            <p class="sb-empty">Every step will be listed here: the complaint, the proposal, each approval, the change, the email.</p>
+        }
+        <ol>
+            @foreach (var h in _history)
+            {
+                <li class="lane-@h.Lane"><time>@h.At.ToLocalTime().ToString("HH:mm:ss")</time><span class="dot"></span><span>@h.Text</span></li>
+            }
+        </ol>
+        <p class="sb-note">Steps of a change come from Vetoable's audit log, which is hash-chained so an edit shows. Sample data; nothing leaves this computer.</p>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Id, string Label)[] People = [("nora", "Nora"), ("marcus", "Marcus"), ("priya", "Priya (asked)")];
+
+    private sealed record OrderView(int Id, string Company, decimal Total, decimal Refunded, string Status);
+
+    private List<OrderView> _orders = new();
+    private List<FeedItem> _agent = new();
+    private List<FeedItem> _history = new();
+    private int _orderId = 10248;
+    private decimal _ask = 50;
+    private string _text = "The vase arrived broken. Please refund part of the order.";
+    private string _as = "nora";
+    private string? _error;
+    private bool _sending;
+    private (int Feed, int Audit, string Orders) _seen;
+    private readonly Dictionary<Guid, string> _labels = new();
+    private CancellationTokenSource _stop = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _ = Poll(_stop.Token);
+    }
+
+    /// <summary>The agent works in the background: look for news every second and redraw only when something changed.</summary>
+    private async Task Poll(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                if (await LoadAsync()) await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task<bool> LoadAsync()
+    {
+        await using var scope = Scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OpsContext>();
+        var refunds = await OrderRefunds.ReadAllAsync(db, default);
+        var orders = (await db.Orders.AsNoTracking().OrderBy(o => o.Id).Take(6).Select(o => new { o.Id, o.Customer!.Company, o.Total }).ToListAsync())
+            .Select(o => new OrderView(o.Id, o.Company, o.Total, refunds[o.Id].Refunded, refunds[o.Id].Status)).ToList();
+        var audit = await Store.GetAuditAsync(default);
+        var feed = Feed.Snapshot();
+        var seen = (feed.Count, audit.Count, string.Join(",", orders.Select(o => $"{o.Refunded}{o.Status}")));
+        if (seen == _seen && _orders.Count > 0) return false;
+        _seen = seen;
+        _orders = orders;
+        _agent = feed.Where(f => f.Lane == "agent").ToList();
+
+        var steps = new List<FeedItem>(feed.Where(f => f.Lane != "agent"));
+        foreach (var a in audit)
+            steps.Add(new FeedItem(a.AtUtc, "change", $"{await Label(a.ChangeSetId)}: {Readable.Who(a.ActorId)} {Readable.Event(a.Event)}", a.ChangeSetId));
+        _history = steps.OrderBy(s => s.At).ToList();
+        return true;
+    }
+
+    private async Task<string> Label(Guid id)
+    {
+        if (_labels.TryGetValue(id, out var known)) return known;
+        var cs = await Store.GetAsync(id, default);
+        var label = cs is null ? "Change" : Readable.Action(cs.Action.ActionName) + Describe(cs);
+        return _labels[id] = label;
+    }
+
+    private static string Describe(ChangeSet cs)
+    {
+        using var args = System.Text.Json.JsonDocument.Parse(cs.Action.ArgumentsJson);
+        var r = args.RootElement;
+        return cs.Action.ActionName switch
+        {
+            "refunds.issue" => $" {r.GetProperty("amount")} for order {r.GetProperty("orderId")}",
+            "credit.raise" => $" of customer {r.GetProperty("customerId")} to {r.GetProperty("newLimit")}",
+            _ => "",
+        };
+    }
+
+    private async Task Complain()
+    {
+        _error = null;
+        _sending = true;
+        try
+        {
+            await using var scope = Scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ComplaintService>().File(_orderId, _ask, _text, default);
+            Feed.Add("customer", $"Customer complained about order {_orderId}: \"{_text}\" (asks {_ask:0.##})");
+        }
+        catch (BusinessRuleException ex) { _error = ex.Message; }
+        finally { _sending = false; }
+        await LoadAsync();
+    }
+
+    public void Dispose() { _stop.Cancel(); _stop.Dispose(); }
+}

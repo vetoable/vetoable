@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vetoable.Core\Vetoable.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UseTokenIdentity (Vetoable.AspNetCore) says what it needs registered (VetoableToolOptions.Needs). -->
+    <InternalsVisibleTo Include="Vetoable.AspNetCore" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <Description>MCP tools for Vetoable: any MCP-capable agent can read and propose changes, never approve them.</Description>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

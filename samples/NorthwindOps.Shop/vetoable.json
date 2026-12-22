@@ -1,0 +1,53 @@
+{
+  // Everything Vetoable needs to know about NorthwindOps, outside the app's classes (ADR 0011).
+  // sandbox:begin masking
+  "entities": {
+    "Customer": {
+      "description": "A company that buys from us",
+      "fields": {
+        "ContactName": { "sensitive": true },
+        "Email": { "sensitive": true },
+        "CreditLimit": { "description": "How much the customer may owe us", "readOnly": true, "type": "money", "currency": "USD" }
+      }
+    },
+    "Order": {
+      "fields": {
+        "Total": { "type": "money", "currency": "USD" },
+        "RefundedOnOrder": { "description": "Refunded on the order as a whole, not for one item; with the items' refunds never more than Total", "type": "money", "currency": "USD" }
+      }
+    },
+    "OrderLine": {
+      "description": "One product line of an order; the order's Total is the sum of its lines",
+      "fields": {
+        "Amount": { "type": "money", "currency": "USD" },
+        "Refunded": { "description": "Refunded for this item; its refunds together never more than Amount", "type": "money", "currency": "USD" }
+      }
+    },
+    "Refund": { "fields": { "Amount": { "type": "money", "currency": "USD" } } },
+    "Invoice": { "readOnly": true },
+    "Complaint": { "description": "What a customer wrote about an order", "readOnly": true }
+  },
+  // sandbox:end
+  // sandbox:begin rules
+  "actions": {
+    "refunds.issue": {
+      "method": "NorthwindOps.RefundService.IssueRefund",
+      "description": "Refund a customer for an order (money leaves the company)",
+      "label": "Refund",
+      "arguments": { "amount": { "type": "money", "currency": "USD" } },
+      "category": "Money"
+    },
+    "credit.raise": {
+      "method": "NorthwindOps.CreditService.RaiseCreditLimit",
+      "description": "Raise a customer's credit limit, at most double in one step",
+      "label": "Raise credit limit",
+      "arguments": { "newLimit": { "type": "money", "currency": "USD" } },
+      "requiresApproval": 2
+    }
+  },
+  // The assistant may only propose refunds and sees only these entities (Invoice stays out); Priya's own rights still apply.
+  "agents": {
+    "agent:assistant": { "name": "Northwind Assistant", "actions": [ "refunds.issue" ], "entities": [ "Order", "Customer", "Refund", "Complaint" ] }
+  }
+  // sandbox:end
+}

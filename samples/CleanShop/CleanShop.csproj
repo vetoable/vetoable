@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
+    <!-- Stands for `dotnet add package Vetoable.EntityFrameworkCore` until the package is published. -->
+    <ProjectReference Include="..\..\src\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+</Project>

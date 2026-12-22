@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Vetoable",
+  "classifications": [ "Web", "AI", "Agents" ],
+  "identity": "Vetoable.Demo.NorthwindOps",
+  "name": "Vetoable demo: NorthwindOps (an agent proposes, people approve)",
+  "shortName": "vetoable-demo",
+  "sourceName": "NorthwindOps",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "sources": [ { "exclude": [ "**/bin/**", "**/obj/**", "*.db", "*.db-shm", "*.db-wal", ".template.config/**" ] } ]
+}

@@ -1,0 +1,36 @@
+<Project>
+  <!-- In .targets, not .props: IsPackable is set by the project file, which is read after Directory.Build.props. -->
+  <ItemGroup Condition="'$(IsPackable)' != 'false'">
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <!-- Build-time only (PrivateAssets=all): writes the SBOM into the package; not a dependency of it. -->
+    <PackageReference Include="Microsoft.Sbom.Targets" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- ADR 0031: the packages that need the EF Core adapter say so in their tags; the neutral ones do not. The same list as
+       NeutralPackagesTests.NeedTheAdapter and NEEDS_ADAPTER in .github/scripts/check-package-contents.py. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Vetoable.EntityFrameworkCore' Or '$(MSBuildProjectName)' == 'Vetoable.Agent' Or '$(MSBuildProjectName)' == 'Vetoable.AspNetCore' Or '$(MSBuildProjectName)' == 'Vetoable.Blazor'">
+    <PackageTags>$(PackageTags);efcore</PackageTags>
+  </PropertyGroup>
+
+  <!--
+    ADR 0031 §3: a Vetoable package depends on its sibling Vetoable packages at exactly its own version ([X], not X or later).
+    The packages read each other's internals (InternalsVisibleTo from the core to the adapter, Vetoable.Agent and
+    Vetoable.AspNetCore, from the adapter to Vetoable.AspNetCore, and from Vetoable.Agent to Vetoable.AspNetCore), so two versions of them in one app are not a supported mix. What the pin makes NuGet do at restore
+    (tried with two packed versions): two packages the project names that ask for different versions of a third are an error
+    (NU1107: Vetoable.EntityFrameworkCore 0.1.0 and Vetoable.Mcp 0.1.1), and so is a direct reference to a version lower than a
+    package asks for (NU1605). A direct reference to a HIGHER version (Vetoable.Core 0.1.1 beside Vetoable.AspNetCore 0.1.0) is
+    only the warning NU1608, because the nearest reference wins: the restore succeeds and the app runs the mix. So the pin does
+    not replace the rule in the README: reference one version of all Vetoable packages.
+    .github/scripts/check-package-contents.py keeps it pinned.
+  -->
+  <Target Name="VetoablePinSiblingVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_VetoablePinned Include="@(_ProjectReferencesWithVersions)">
+        <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
+      </_VetoablePinned>
+      <_ProjectReferencesWithVersions Remove="@(_ProjectReferencesWithVersions)" />
+      <_ProjectReferencesWithVersions Include="@(_VetoablePinned)" />
+    </ItemGroup>
+  </Target>
+</Project>

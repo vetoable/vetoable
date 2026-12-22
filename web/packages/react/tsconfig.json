@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": { "@vetoable/elements": ["../elements/src/index.ts"], "@vetoable/client": ["../client/src/index.ts"] }
+  },
+  "include": ["src", "test"]
+}

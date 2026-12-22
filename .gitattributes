@@ -1,0 +1,5 @@
+# The windows' bundle served by MapVetoableUi: its bytes are its integrity hash, so no line-ending conversion.
+src/Vetoable.AspNetCore/ui/vetoable-elements.js -text
+# Frozen test data (ADR 0029): known-answer vectors and rows an older library wrote. Never converted: they stay byte for byte.
+tests/Vetoable.Core.Tests/Vectors/*.json -text
+tests/Vetoable.EntityFrameworkCore.Tests/Frozen/*.json -text

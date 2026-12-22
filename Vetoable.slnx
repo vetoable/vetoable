@@ -1,0 +1,45 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/CleanShop/CleanShop.csproj" />
+    <Project Path="samples/Examples.Tests/Examples.Tests.csproj" />
+    <Project Path="samples/Examples/AppOutbox/AppOutbox.csproj" />
+    <Project Path="samples/Examples/AuditAndTakeBack/AuditAndTakeBack.csproj" />
+    <Project Path="samples/Examples/DryRun/DryRun.csproj" />
+    <Project Path="samples/Examples/HumanApproval/HumanApproval.csproj" />
+    <Project Path="samples/Examples/McpServer/McpServer.csproj" />
+    <Project Path="samples/Examples/Package/Package.csproj" />
+    <Project Path="samples/Examples/Rights/Rights.csproj" />
+    <Project Path="samples/Examples/SideEffects/SideEffects.csproj" />
+    <Project Path="samples/Examples/TwoPersonApproval/TwoPersonApproval.csproj" />
+    <Project Path="samples/NorthwindOps.Shop/NorthwindOps.Shop.csproj" />
+    <Project Path="samples/NorthwindOps.Tests/NorthwindOps.Tests.csproj" />
+    <Project Path="samples/NorthwindOps/NorthwindOps.csproj" />
+    <Project Path="samples/QuickStart/QuickStart.csproj" />
+    <Project Path="samples/Vetoable.Sandbox.Tests/Vetoable.Sandbox.Tests.csproj" />
+    <Project Path="samples/Vetoable.Sandbox/Vetoable.Sandbox.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Vetoable.Abstractions/Vetoable.Abstractions.csproj" />
+    <Project Path="src/Vetoable.Analyzers/Vetoable.Analyzers.csproj" />
+    <Project Path="src/Vetoable.Agent/Vetoable.Agent.csproj" />
+    <Project Path="src/Vetoable.AspNetCore/Vetoable.AspNetCore.csproj" />
+    <Project Path="src/Vetoable.Blazor/Vetoable.Blazor.csproj" />
+    <Project Path="src/Vetoable.Cli/Vetoable.Cli.csproj" />
+    <Project Path="src/Vetoable.Core/Vetoable.Core.csproj" />
+    <Project Path="src/Vetoable.EntityFrameworkCore/Vetoable.EntityFrameworkCore.csproj" />
+    <Project Path="src/Vetoable.Mcp/Vetoable.Mcp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vetoable.Agent.Tests/Vetoable.Agent.Tests.csproj" />
+    <Project Path="tests/Vetoable.Analyzers.Tests/Vetoable.Analyzers.Tests.csproj" />
+    <Project Path="tests/Vetoable.AspNetCore.Tests/Vetoable.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Vetoable.Blazor.Tests/Vetoable.Blazor.Tests.csproj" />
+    <Project Path="tests/Vetoable.Cli.Tests/Vetoable.Cli.Tests.csproj" />
+    <Project Path="tests/Vetoable.Core.Tests/Vetoable.Core.Tests.csproj" />
+    <Project Path="tests/Vetoable.E2E.Tests/Vetoable.E2E.Tests.csproj" />
+    <Project Path="tests/Vetoable.EntityFrameworkCore.Tests/Vetoable.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/Vetoable.Matrix.Tests/Vetoable.Matrix.Tests.csproj" />
+    <Project Path="tests/Vetoable.Mcp.Tests/Vetoable.Mcp.Tests.csproj" />
+    <Project Path="tests/Vetoable.NetGuardMechanism.Tests/Vetoable.NetGuardMechanism.Tests.csproj" />
+  </Folder>
+</Solution>

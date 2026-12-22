@@ -1,0 +1,328 @@
+internals-visible-to Vetoable.AspNetCore.Tests
+static class Vetoable.AspNetCore.AgentEndpoints
+    const string DefaultPrefix = "/vetoable/agents"
+    const string Masked = "masked"
+    const string NotInProfile = "not-in-profile"
+    const string PersonCannotRead = "person-cannot-read"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableAgents(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/agents", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+static class Vetoable.AspNetCore.AgentRunEndpoints
+    const string DefaultPrefix = "/vetoable/agents/runs"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableAgentRuns(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/agents/runs", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+sealed class Vetoable.AspNetCore.AgentWork : System.IEquatable<Vetoable.AspNetCore.AgentWork>
+    .ctor(string StartedBy, System.DateTimeOffset? StartedAtUtc, int? Steps, System.Collections.Generic.IReadOnlyList<string> Tools, System.Collections.Generic.IReadOnlyList<string> EntitiesRead, bool Refused)
+    System.Collections.Generic.IReadOnlyList<string> EntitiesRead { get; init; }
+    System.Collections.Generic.IReadOnlyList<string> Tools { get; init; }
+    System.DateTimeOffset? StartedAtUtc { get; init; }
+    bool Refused { get; init; }
+    int? Steps { get; init; }
+    string StartedBy { get; init; }
+sealed class Vetoable.AspNetCore.AspNetCoreAuthorizer : Vetoable.IVetoableAuthorizer
+    .ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
+    System.Threading.Tasks.Task<bool> CanAdministerAsync(Vetoable.Principal p, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanApproveAsync(Vetoable.Principal p, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanAsync(Vetoable.Principal p, string right, string? resource, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanProposeAsync(Vetoable.Principal p, Vetoable.ActionCall action, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadAsync(Vetoable.Principal p, string entity, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadAuditAsync(Vetoable.Principal p, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadSensitiveAsync(Vetoable.Principal p, string entity, string field, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanUseActionAsync(Vetoable.Principal p, string actionName, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewAgentRunsAsync(Vetoable.Principal p, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewReviewRecordAsync(Vetoable.Principal p, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewSettingsAsync(Vetoable.Principal p, System.Threading.CancellationToken ct)
+static class Vetoable.AspNetCore.AuditEndpoints
+    const int DefaultLimit = 100
+    const int MaxLimit = 500
+    const string DefaultPrefix = "/vetoable/audit"
+    const string JsonLines = "application/x-ndjson"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableAudit(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/audit", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+static class Vetoable.AspNetCore.ChangeSetEndpoints
+    const string DefaultPrefix = "/vetoable/changesets"
+    const string TrialRight = "trial.create"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableChangeSets(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/changesets", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+static class Vetoable.AspNetCore.ChangeSetEventStream
+    static Vetoable.Principal? Person(Microsoft.AspNetCore.Http.HttpContext http)
+    static Vetoable.Principal? Person(System.Security.Claims.ClaimsPrincipal user)
+static class Vetoable.AspNetCore.ChatEndpoints
+    const int MaxClientMessageId = 100
+    const int TitleLength = 80
+    const string DefaultPrefix = "/vetoable/agents/chat"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableAgentChat(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/agents/chat", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+sealed class Vetoable.AspNetCore.CurrentRequestUserDirectory : Vetoable.AspNetCore.IVetoableUserDirectory
+    .ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+    System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?> FindAsync(Vetoable.Principal subject, System.Threading.CancellationToken ct)
+sealed class Vetoable.AspNetCore.DecisionView : System.IEquatable<Vetoable.AspNetCore.DecisionView>
+    .ctor(string ApproverId, string Decision, System.DateTimeOffset AtUtc, string? Reason)
+    System.DateTimeOffset AtUtc { get; init; }
+    bool SelfApprovalInDevelopment { get; init; }
+    int AskedQuestions { get; init; }
+    string ApproverId { get; init; }
+    string ApproverName { get; init; }
+    string Decision { get; init; }
+    string? Reason { get; init; }
+interface Vetoable.AspNetCore.IVetoableConsoleExtension
+    default System.Reflection.Assembly? ScriptAssembly { get; }
+    default string Group { get; }
+    default string Script { get; }
+    default string? CardElement { get; }
+    default string? CardSource { get; }
+    default string? Right { get; }
+    default string? ScriptResource { get; }
+    string Element { get; }
+    string Id { get; }
+    string Title { get; }
+interface Vetoable.AspNetCore.IVetoableEndpoints
+    string PackageId { get; }
+    void Map(Microsoft.AspNetCore.Routing.RouteGroupBuilder group)
+interface Vetoable.AspNetCore.IVetoableUserDirectory
+    System.Threading.Tasks.Task<System.Security.Claims.ClaimsPrincipal?> FindAsync(Vetoable.Principal subject, System.Threading.CancellationToken ct)
+interface Vetoable.AspNetCore.IVetoableVisibility
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<System.Guid>> VisibleAsync(Vetoable.Principal person, System.Collections.Generic.IReadOnlyCollection<System.Guid> changeSetIds, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> MaySeeAsync(Vetoable.Principal person, System.Guid changeSetId, System.Threading.CancellationToken ct = default)
+sealed class Vetoable.AspNetCore.InstructionRefView : System.IEquatable<Vetoable.AspNetCore.InstructionRefView>
+    .ctor(string Source, string Id, int Version)
+    int Version { get; init; }
+    string Id { get; init; }
+    string Source { get; init; }
+static class Vetoable.AspNetCore.MetaEndpoints
+    const string ApiVersion = "0.1.0"
+    const string DefaultPattern = "/vetoable/meta"
+    static Microsoft.AspNetCore.Builder.RouteHandlerBuilder MapVetoableMeta(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string pattern = "/vetoable/meta", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+    static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapVetoable(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app)
+static class Vetoable.AspNetCore.PeopleView
+    static System.Threading.Tasks.Task<Vetoable.AspNetCore.PersonChangeSet> ShowAsync(System.IServiceProvider sp, Vetoable.Principal me, Vetoable.ChangeSet cs, bool readNow, System.Threading.CancellationToken ct)
+    static System.Threading.Tasks.Task<Vetoable.AspNetCore.PersonChangeSet> ShowAsync(Vetoable.IVetoableAuthorizer auth, Vetoable.Principal me, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct, Vetoable.ChangeSetService service)
+    static System.Threading.Tasks.Task<Vetoable.AspNetCore.PersonChangeSet> ShowAsync(Vetoable.IVetoableAuthorizer auth, Vetoable.Principal me, Vetoable.ChangeSet cs, Vetoable.ChangeSetService service, Vetoable.SemanticModel? model, Vetoable.ISensitiveValues? sensitive, System.Threading.CancellationToken ct)
+    static System.Threading.Tasks.Task<bool> MaySeeAsync(Vetoable.IVetoableAuthorizer auth, Vetoable.Principal me, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct, Vetoable.ChangeSetService service)
+sealed class Vetoable.AspNetCore.PersonChangeSet : System.IEquatable<Vetoable.AspNetCore.PersonChangeSet>
+    .ctor(System.Guid Id, string Action, string Status, string Author, string Initiator, int RequiredApprovals, int Approvals, System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.DecisionView> Decisions, string? Reason, System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonEntityChange> Changes, bool HasChangesYouCannotSee, System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonEffect> Effects, System.Guid? RevertOf, System.DateTimeOffset CreatedAtUtc, System.DateTimeOffset ExpiresAtUtc, bool CanApprove, bool CanWithdraw, bool CanApply, bool CanRevert, long Version)
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.DecisionView> Decisions { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.InstructionRefView> Instructions { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonEffect> Effects { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonEntityChange> Changes { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.SamePendingRef> SamePending { get; init; }
+    System.Collections.Generic.IReadOnlyList<string>? ApproverNames { get; init; }
+    System.DateTimeOffset CreatedAtUtc { get; init; }
+    System.DateTimeOffset ExpiresAtUtc { get; init; }
+    System.Guid Id { get; init; }
+    System.Guid? RevertOf { get; init; }
+    Vetoable.AspNetCore.AgentWork? AgentWork { get; init; }
+    Vetoable.AspNetCore.ServerText WhyYou { get; init; }
+    Vetoable.AspNetCore.ServerText? NoTakeBack { get; init; }
+    Vetoable.AspNetCore.ServerText? SamePendingText { get; init; }
+    Vetoable.AspNetCore.ServerText? StatusReason { get; init; }
+    Vetoable.AspNetCore.ServerText? TrialNote { get; init; }
+    bool AppliesOnApprove { get; init; }
+    bool CanApply { get; init; }
+    bool CanApprove { get; init; }
+    bool CanAsk { get; init; }
+    bool CanRevert { get; init; }
+    bool CanTakeBack { get; init; }
+    bool CanWithdraw { get; init; }
+    bool HasChangesYouCannotSee { get; init; }
+    bool IsTrial { get; init; }
+    bool? OutOfDate { get; init; }
+    int Approvals { get; init; }
+    int QuestionCount { get; init; }
+    int RequiredApprovals { get; init; }
+    long Version { get; init; }
+    string Action { get; init; }
+    string ActionLabel { get; init; }
+    string Author { get; init; }
+    string AuthorName { get; init; }
+    string Initiator { get; init; }
+    string Status { get; init; }
+    string Title { get; init; }
+    string? AuthorAgent { get; init; }
+    string? AuthorAgentId { get; init; }
+    string? DeliveryNote { get; init; }
+    string? Reason { get; init; }
+    string? RunId { get; init; }
+    string? Summary { get; init; }
+sealed class Vetoable.AspNetCore.PersonEffect : System.IEquatable<Vetoable.AspNetCore.PersonEffect>
+    .ctor(string Kind, string Text)
+    string Kind { get; init; }
+    string Text { get; init; }
+sealed class Vetoable.AspNetCore.PersonEntityChange : System.IEquatable<Vetoable.AspNetCore.PersonEntityChange>
+    .ctor(string Entity, string Key, Vetoable.ChangeKind Kind, System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonFieldChange> Fields)
+    System.Collections.Generic.IReadOnlyList<Vetoable.AspNetCore.PersonFieldChange> Fields { get; init; }
+    Vetoable.ChangeKind Kind { get; init; }
+    bool IsTechnical { get; init; }
+    bool StampedOnly { get; init; }
+    string Entity { get; init; }
+    string EntityLabel { get; init; }
+    string Key { get; init; }
+    string? DisplayName { get; init; }
+    string? DisplayNameNow { get; init; }
+    string? Notice { get; init; }
+    string? Payload { get; init; }
+sealed class Vetoable.AspNetCore.PersonFieldChange : System.IEquatable<Vetoable.AspNetCore.PersonFieldChange>
+    .ctor(string Field, string? Before, string? After, string? Ref, string Label, string Type, string? Currency, string? Now)
+    bool IsTechnical { get; init; }
+    string Field { get; init; }
+    string Label { get; init; }
+    string Type { get; init; }
+    string? After { get; init; }
+    string? Before { get; init; }
+    string? Currency { get; init; }
+    string? Now { get; init; }
+    string? Ref { get; init; }
+sealed class Vetoable.AspNetCore.PersonFieldPolicy
+    .ctor(Vetoable.IVetoableAuthorizer auth, Vetoable.Principal me, Vetoable.SemanticModel? model)
+    System.Threading.Tasks.Task<Vetoable.AspNetCore.PersonEntityChange> ShowAsync(Vetoable.AspNetCore.PersonEntityChange c, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> MayReadAsync(string entity, string field, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> MayReadEntityAsync(string entity, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> MayReadKeyAsync(string entity, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> MayReadNameAsync(string entity, System.Threading.CancellationToken ct)
+    bool IsSensitive(string entity, string field)
+static class Vetoable.AspNetCore.QuestionEndpoints
+    const int MaxText = 1000
+    const string DefaultPattern = "/vetoable/changesets/{id:guid}/questions"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableQuestions(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string pattern = "/vetoable/changesets/{id:guid}/questions", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+static class Vetoable.AspNetCore.RecordEndpoints
+    const string DefaultPrefix = "/vetoable/records"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableRecords(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/records", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+    static System.Threading.Tasks.Task<bool> MayReadAsync(System.IServiceProvider sp, Vetoable.Principal me, Vetoable.RecordRef record, System.Threading.CancellationToken ct)
+static class Vetoable.AspNetCore.ReviewRecordEndpoints
+    const int DefaultDays = 30
+    const int MaxDays = 366
+    const string DefaultPattern = "/vetoable/review-record"
+    static Microsoft.AspNetCore.Builder.RouteHandlerBuilder MapVetoableReviewRecord(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string pattern = "/vetoable/review-record", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+sealed class Vetoable.AspNetCore.SamePendingRef : System.IEquatable<Vetoable.AspNetCore.SamePendingRef>
+    .ctor(System.Guid Id, System.DateTimeOffset CreatedAtUtc)
+    System.DateTimeOffset CreatedAtUtc { get; init; }
+    System.Guid Id { get; init; }
+sealed class Vetoable.AspNetCore.ServerText : System.IEquatable<Vetoable.AspNetCore.ServerText>
+    .ctor(string Code, System.Collections.Generic.IReadOnlyDictionary<string, string> Params, string Text)
+    System.Collections.Generic.IReadOnlyDictionary<string, string> Params { get; init; }
+    string Code { get; init; }
+    string Text { get; init; }
+static class Vetoable.AspNetCore.SettingsEndpoints
+    const string DefaultPattern = "/vetoable/settings"
+    static Microsoft.AspNetCore.Builder.RouteHandlerBuilder MapVetoableSettings(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string pattern = "/vetoable/settings", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default)
+static class Vetoable.AspNetCore.TokenIdentity
+    const string ActClaim = "act"
+    static Vetoable.Principal? ResolveSubject(System.Security.Claims.ClaimsPrincipal user, string agentId, System.Func<System.Security.Claims.ClaimsPrincipal, bool>? isPerson = default)
+    static bool HasUserSignIn(System.Security.Claims.ClaimsPrincipal user)
+static class Vetoable.AspNetCore.VetoableAspNetCoreExtensions
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableAuthorization(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Func<System.IServiceProvider, Vetoable.AspNetCore.IVetoableUserDirectory> directory)
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableAuthorization<TDirectory>(this Microsoft.Extensions.DependencyInjection.IServiceCollection services) where TDirectory : class, Vetoable.AspNetCore.IVetoableUserDirectory
+    static Vetoable.Mcp.VetoableToolOptions UseTokenIdentity(this Vetoable.Mcp.VetoableToolOptions options, System.Func<System.Security.Claims.ClaimsPrincipal, bool>? isPerson = default)
+static class Vetoable.AspNetCore.VetoableClaims
+    const string Customer = "customer"
+    const string Kind = "vetoable_kind"
+    static Vetoable.Principal? CustomerOrNull(System.Security.Claims.ClaimsPrincipal user)
+    static bool IsCustomer(System.Security.Claims.ClaimsPrincipal user)
+    static string? UserId(System.Security.Claims.ClaimsPrincipal? user)
+static class Vetoable.AspNetCore.VetoableConsole
+    const string ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; object-src 'none'"
+    static Microsoft.AspNetCore.Builder.IEndpointConventionBuilder MapVetoableConsole(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string path = "/vetoable", System.Action<Vetoable.AspNetCore.VetoableConsoleOptions>? configure = default)
+    static bool IsDeveloperOnThisMachine(Microsoft.AspNetCore.Http.HttpContext http)
+    static string AnonymousWarning(string path)
+sealed class Vetoable.AspNetCore.VetoableConsoleOptions
+    .ctor()
+    System.Collections.Generic.IList<string> Stylesheets { get; }
+    System.Func<Microsoft.AspNetCore.Http.HttpContext, bool>? AuthorizeWith { get; set; }
+    bool AllowAnonymous { get; set; }
+    bool ReadOnly { get; set; }
+    string ApiBase { get; set; }
+    string ColorScheme { get; set; }
+    string Title { get; set; }
+    string? AppPath { get; set; }
+    string? Authorization { get; set; }
+static class Vetoable.AspNetCore.VetoableCsrf
+    const string Header = "X-Vetoable-Request"
+    static bool Passes(Microsoft.AspNetCore.Http.HttpRequest request)
+static class Vetoable.AspNetCore.VetoableETag
+    static bool TryReadIfMatch(Microsoft.AspNetCore.Http.HttpRequest request, out long? version)
+    static string For(long version)
+static class Vetoable.AspNetCore.VetoableEventStream
+    const string DefaultPattern = "/vetoable/events"
+    const string TooFarBehind = "too-far-behind"
+    const string UnknownCursor = "unknown-cursor"
+    static Microsoft.AspNetCore.Builder.IEndpointConventionBuilder MapVetoableEvents(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string pattern = "/vetoable/events", System.Func<Microsoft.AspNetCore.Http.HttpContext, Vetoable.Principal?>? person = default, Vetoable.AspNetCore.VetoableEventStreamOptions? options = default)
+sealed class Vetoable.AspNetCore.VetoableEventStreamOptions
+    .ctor()
+    System.Func<Microsoft.AspNetCore.Http.HttpContext, object?>? Partition { get; init; }
+    System.TimeProvider Time { get; init; }
+    System.TimeSpan FeedIdle { get; init; }
+    System.TimeSpan GapWait { get; init; }
+    System.TimeSpan KeepAlive { get; init; }
+    System.TimeSpan MaxDuration { get; init; }
+    System.TimeSpan Poll { get; init; }
+    int BatchSize { get; init; }
+    int MaxStreamsPerPerson { get; init; }
+    int Retain { get; init; }
+    int StartScan { get; init; }
+    long ResyncAfter { get; init; }
+sealed class Vetoable.AspNetCore.VetoableFeature : System.IEquatable<Vetoable.AspNetCore.VetoableFeature>
+    .ctor(string Name)
+    const string AgentRuns = "agentRuns"
+    const string Agents = "agents"
+    const string Ask = "ask"
+    const string Audit = "audit"
+    const string Changes = "changes"
+    const string Chat = "chat"
+    const string Events = "events"
+    const string Records = "records"
+    const string ReviewRecord = "reviewRecord"
+    const string Settings = "settings"
+    static readonly string[] All
+    string Name { get; init; }
+static class Vetoable.AspNetCore.VetoableHttpJson
+    static System.Text.Json.JsonSerializerOptions Options { get; }
+    static void CopyTo(System.Text.Json.JsonSerializerOptions target)
+static class Vetoable.AspNetCore.VetoablePackageExtensions
+    static Microsoft.AspNetCore.Routing.IEndpointRouteBuilder MapVetoablePackages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app)
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableConsoleExtension(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Vetoable.AspNetCore.IVetoableConsoleExtension x)
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableEndpoints(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Vetoable.AspNetCore.IVetoableEndpoints endpoints)
+static class Vetoable.AspNetCore.VetoablePackageHttp
+    static Microsoft.AspNetCore.Http.IResult Problem(Microsoft.AspNetCore.Http.HttpContext http, int status, string detail)
+    static Vetoable.Principal? Person(Microsoft.AspNetCore.Http.HttpContext http)
+    static void ETag(Microsoft.AspNetCore.Http.HttpContext http, long version)
+    static void IfMatch(Microsoft.AspNetCore.Http.HttpContext http, long currentVersion)
+static class Vetoable.AspNetCore.VetoablePolicies
+    const string Admin = "vetoable:admin"
+    const string AgentRuns = "vetoable:agent-runs"
+    const string Approve = "vetoable:approve"
+    const string Audit = "vetoable:audit"
+    const string Propose = "vetoable:propose"
+    const string Read = "vetoable:read"
+    const string ReviewRecord = "vetoable:review-record"
+    const string Sensitive = "vetoable:sensitive"
+    const string Settings = "vetoable:settings"
+    const string Staff = "vetoable:staff"
+    static string ApproveAction(string actionName)
+    static string ProposeAction(string actionName)
+    static string ReadEntity(string entity)
+    static string Right(string name)
+sealed class Vetoable.AspNetCore.VetoableProblem : System.IEquatable<Vetoable.AspNetCore.VetoableProblem>
+    .ctor(string Title, int Status, string Detail, string Code, string TraceId)
+    int Status { get; init; }
+    string Code { get; init; }
+    string Detail { get; init; }
+    string Title { get; init; }
+    string TraceId { get; init; }
+static class Vetoable.AspNetCore.VetoableProblemCodes
+    const string BadRequest = "bad-request"
+    const string Conflict = "conflict"
+    const string CsrfHeaderMissing = "csrf-header-missing"
+    const string Failed = "failed"
+    const string Forbidden = "forbidden"
+    const string Misconfigured = "misconfigured"
+    const string NotFound = "not-found"
+    const string RateLimited = "rate-limited"
+    const string Refused = "refused"
+    const string Unauthenticated = "unauthenticated"
+    const string Unavailable = "unavailable"
+    const string VersionMismatch = "version-mismatch"
+static class Vetoable.AspNetCore.VetoableUi
+    const string DefaultPrefix = "/vetoable/ui"
+    const string FileName = "vetoable-elements.js"
+    static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapVetoableUi(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, string prefix = "/vetoable/ui")
+    static string Hash { get; }
+    static string Integrity { get; }
+    static string Path { get; }
+    static string PathUnder(string prefix)
+    static string ScriptTag(string prefix = "/vetoable/ui", string pathBase = "")
+static class Vetoable.AspNetCore.VetoableVisibilityExtensions
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableVisibility(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)

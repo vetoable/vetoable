@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The complete example of docs/questions/mcp-server-for-ef-core-app-with-approval.md. `dotnet run` here starts it; Examples.Tests runs it in CI and
+       DocsTests compares the page with these files. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
+    <!-- Stand for `dotnet add package Vetoable.EntityFrameworkCore` and `Vetoable.AspNetCore`. -->
+    <ProjectReference Include="..\..\..\src\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\..\src\Vetoable.AspNetCore\Vetoable.AspNetCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\TrialSignIn.cs" Link="TrialSignIn.cs" />                 <!-- the README's trial sign-in -->
+    <Content Update="appsettings.json" CopyToOutputDirectory="Never" />           <!-- read from this folder, never from a test's output -->
+    <InternalsVisibleTo Include="Examples.Tests" />                               <!-- the tests start this app as it is -->
+  </ItemGroup>
+
+</Project>

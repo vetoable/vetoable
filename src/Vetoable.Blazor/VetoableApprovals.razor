@@ -1,0 +1,146 @@
+@* Sprint 3, T7.2 (ADR 0010): the approvals list for people, in-process (Blazor Server). Same rules as the API.
+   Superseded by <VetoableInbox /> (the windows over the API, docs/reference/windows.md); kept working for existing pages. *@
+@attribute [Obsolete("Use <VetoableInbox /> (the windows over the API) or app.MapVetoableConsole(); this in-process list goes away after v0.1 (ADR 0022).")]
+@inject IVetoableAuthorizer Authorizer
+@inject ChangeSetService Vetoable
+@inject IChangeSetStore Store
+@inject IServiceProvider Services
+@inject SemanticModel Model
+@inject ISensitiveValues Sensitive
+
+<div class="vetoable-approvals">
+    @foreach (var (id, error) in _errors.Where(e => _items.All(i => i.Id != e.Key)))
+    {
+        @* the change left the list (rights or state changed): the reason must not leave with it *@
+        <p class="vetoable-error" role="alert" data-id="@id">@error</p>
+    }
+    @if (_me is null)
+    {
+        <p class="vetoable-signin">Sign in to see changes waiting for you.</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <p class="vetoable-empty">Nothing waits for you.</p>
+    }
+    else
+    {
+        @foreach (var cs in _items)
+        {
+            <section class="vetoable-change" data-id="@cs.Id">
+                <header>
+                    @if (Title(cs.Action) is { } title) { <strong class="vetoable-title">@title</strong> }
+                    <code class="vetoable-action">@cs.Action</code>
+                    <span class="vetoable-status">@cs.Status</span>
+                    <span class="vetoable-approvals-count">@cs.Approvals of @cs.RequiredApprovals approvals</span>
+                    <span class="vetoable-author">by @cs.Author</span>
+                    @if (cs.RevertOf is { } of) { <span class="vetoable-revert">takes back @of</span> }
+                </header>
+
+                <table class="vetoable-diff">
+                    <thead><tr><th>Record</th><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in cs.Changes)
+                    {
+                        @foreach (var f in c.Fields)
+                        {
+                            <tr class="vetoable-@c.Kind.ToString().ToLowerInvariant()">
+                                <td>@c.Entity @c.Key</td><td>@f.Field</td><td>@(f.Before ?? "—")</td><td>@(f.After ?? "—")</td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+                @if (cs.HasChangesYouCannotSee)
+                {
+                    <p class="vetoable-hidden">This change also touches records you may not see. You cannot approve it.</p>
+                }
+                @if (cs.Effects.Count > 0)
+                {
+                    <ul class="vetoable-effects">
+                        @foreach (var e in cs.Effects) { <li>@e.Kind: @e.Text</li> }
+                    </ul>
+                }
+                @foreach (var d in cs.Decisions)
+                {
+                    <p class="vetoable-decision">@d.ApproverId: @d.Decision @(d.Reason is { Length: > 0 } r ? "— " + r : "")</p>
+                }
+
+                <div class="vetoable-buttons">
+                    @if (cs.CanApprove)
+                    {
+                        <button class="vetoable-approve" @onclick="() => Do(cs, (s, me) => s.ApproveAsync(cs.Id, me))">Approve</button>
+                        <label>Reason (people see it; the agent is only told "rejected")
+                            <textarea class="vetoable-reason" value="@_reasons.GetValueOrDefault(cs.Id)" @onchange="e => _reasons[cs.Id] = e.Value?.ToString() ?? string.Empty"></textarea>
+                        </label>
+                        <button class="vetoable-reject" @onclick="() => Do(cs, (s, me) => s.RejectAsync(cs.Id, me, _reasons.GetValueOrDefault(cs.Id) ?? string.Empty))">Reject</button>
+                    }
+                    @if (cs.CanWithdraw)
+                    {
+                        <button class="vetoable-withdraw" @onclick="() => Do(cs, (s, me) => s.WithdrawAsync(cs.Id, me))">Withdraw</button>
+                    }
+                    @if (cs.CanApply)
+                    {
+                        <button class="vetoable-apply" @onclick="() => Do(cs, (s, me) => s.ApplyAsync(cs.Id, me))">Apply</button>
+                    }
+                    @if (cs.CanRevert)
+                    {
+                        <button class="vetoable-undo" @onclick="() => Do(cs, (s, me) => s.ProposeRevertAsync(cs.Id, me))">Undo</button>
+                    }
+                </div>
+                @if (_errors.GetValueOrDefault(cs.Id) is { } error)
+                {
+                    <p class="vetoable-error" role="alert">@error</p>
+                }
+            </section>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Which states to list; default: waiting (Pending, Approved). Add Applied to offer undo.</summary>
+    [Parameter] public IReadOnlyCollection<ChangeSetStatus> Statuses { get; set; } = [ChangeSetStatus.Pending, ChangeSetStatus.Approved];
+
+    /// <summary>Who is looking: by default a person from the authentication state (never an agent or a machine).</summary>
+    [Parameter] public Func<System.Security.Claims.ClaimsPrincipal, Principal?> Person { get; set; } = ChangeSetEventStream.Person;
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
+    private Principal? _me;
+    private List<PersonChangeSet> _items = new();
+    private readonly Dictionary<Guid, string> _reasons = new();
+    private readonly Dictionary<Guid, string> _errors = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _me = Auth is null ? null : Person((await Auth).User);
+        await LoadAsync();
+    }
+
+    /// <summary>What the action does, as vetoable.json or [AgentAction] describe it; the code name stays beside it.</summary>
+    private string? Title(string action) =>
+        Services.GetService(typeof(SemanticModel)) is SemanticModel model && model.Action(action)?.Description is { Length: > 0 } d ? d : null;
+
+    private async Task LoadAsync()
+    {
+        _items = new();
+        if (_me is null) return;
+        foreach (var cs in await Store.ListAsync(Statuses, 200, default))
+            if (await PeopleView.MaySeeAsync(Authorizer, _me, cs, default, Vetoable))
+                _items.Add(await PeopleView.ShowAsync(Authorizer, _me, cs, Vetoable, Model, Sensitive, default)); // the field rule and the safety net (ADR 0016 §14-15); no "now"
+    }
+
+    private async Task Do(PersonChangeSet item, Func<ChangeSetService, Principal, Task<ChangeSet>> op)
+    {
+        _errors.Remove(item.Id);
+        try
+        {
+            // An answer can say something that is not stored: a press on Apply that found it being applied says so, and when to
+            // press again (ADR 0032). Shown under the card, or the press would look like it did nothing.
+            var answer = await op(Vetoable, _me!);
+            if (answer is { Status: ChangeSetStatus.Approved, StatusReason: { Length: > 0 } said } && (await Store.GetAsync(item.Id, default))?.StatusReason != said)
+                _errors[item.Id] = said;
+        }
+        catch (Exception ex) when (ex is VetoableException or BusinessRuleException) { _errors[item.Id] = ex.Message; }
+        await LoadAsync();
+    }
+}

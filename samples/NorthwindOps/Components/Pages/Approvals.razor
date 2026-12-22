@@ -1,0 +1,4 @@
+@page "/approvals"
+<h1>NorthwindOps: changes waiting for you</h1>
+<p>Demo sign-in: add <code>?as=nora</code> (an approver) or <code>?as=priya</code>.</p>
+<Vetoable.Blazor.VetoableApprovals Statuses="@([Vetoable.ChangeSetStatus.Pending, Vetoable.ChangeSetStatus.Approved, Vetoable.ChangeSetStatus.Applied])" />

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>The vetoable command-line tool: 'vetoable init' adds Vetoable to an EF Core app and writes suggestions into vetoable.json.</Description>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackAsTool>true</PackAsTool>
+    <!-- A tool package carries its .pdb by default; this one ships none (an unintended file, and it holds the build path). -->
+    <DebugType>none</DebugType>
+    <!-- A tool has no API to document and, without a .pdb, no symbol package. -->
+    <IncludeSymbols>false</IncludeSymbols>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ToolCommandName>vetoable</ToolCommandName>
+    <PackageId>Vetoable.Cli</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vetoable.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

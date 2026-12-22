@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The README's quick start and the code of docs/who-can-do-what.md, built in CI. DocsTests compares the docs with these files. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- DocsTests references this project; its appsettings.json (the example approvers) must not land in the test's output and become the tests' configuration. -->
+  <ItemGroup>
+    <Content Update="appsettings.json" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- In the repository: the library's projects. Outside it, against the published packages (the README's
+       `dotnet add package Vetoable.EntityFrameworkCore` and `Vetoable.AspNetCore`):
+       dotnet build -p:VetoablePackageVersion=<version>. It compiles the README's code; it is not an app to run. -->
+  <ItemGroup Condition="'$(VetoablePackageVersion)' == ''">
+    <ProjectReference Include="..\..\src\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Vetoable.AspNetCore\Vetoable.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Vetoable.Agent\Vetoable.Agent.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VetoablePackageVersion)' != ''">
+    <PackageReference Include="Vetoable.EntityFrameworkCore" Version="$(VetoablePackageVersion)" />
+    <PackageReference Include="Vetoable.AspNetCore" Version="$(VetoablePackageVersion)" />
+    <PackageReference Include="Vetoable.Agent" Version="$(VetoablePackageVersion)" />
+  </ItemGroup>
+
+</Project>

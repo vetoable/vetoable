@@ -1,0 +1,64 @@
+name: mutation (nightly)
+
+on:
+  # 10:00 UTC: a quiet hour for pull requests. These jobs take hours, and at 03:00 UTC they held the queue
+  # while pull requests waited.
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each job lists the fast test projects that run the mutated code, its own first. Matrix.Tests (Docker, slow) and
+        # E2E stay out; so does Mcp.Tests (its test hosts do not exit after a mutant times out, so they pile up). For EF only
+        # EF.Tests and Cli.Tests: with AspNetCore.Tests the EF job ran past 2 h and left ~90 test hosts behind, and
+        # Agent.Tests had one host looping for hours. break: the measured score minus 3, never below 70
+        # (run 50150418246 on 1c11699: Core 86.19, Agent 76.33, EntityFrameworkCore 71.92). Core and Agent gave the same score
+        # in repeated runs; EF has one measurement on these tests, so its margin to 70 is not yet known to hold night after night.
+        include:
+          - project: Vetoable.Core
+            tests: tests/Vetoable.Core.Tests
+            more: Vetoable.EntityFrameworkCore.Tests Vetoable.Agent.Tests Vetoable.AspNetCore.Tests
+            break: 83
+          - project: Vetoable.Agent
+            tests: tests/Vetoable.Agent.Tests
+            more: Vetoable.AspNetCore.Tests
+            break: 73
+          - project: Vetoable.EntityFrameworkCore
+            tests: tests/Vetoable.EntityFrameworkCore.Tests
+            more: Vetoable.Cli.Tests
+            break: 70
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/runner-env
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      # Pinned: the unpinned install got a Stryker with no --threshold-break option (5.2.0 has --break-at), and every night run
+      # failed on it from 09.12.
+      - run: dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-stryker --version 5.2.0
+      - name: Stryker ${{ matrix.project }}
+        working-directory: ${{ matrix.tests }}
+        # Below the break score the night run fails and someone writes the missing tests. Stryker requires
+        # threshold-low >= break-at, so low is the break score too.
+        run: |
+          set -euo pipefail
+          tests=(--test-project "$(basename "$PWD").csproj")
+          for t in ${{ matrix.more }}; do tests+=(--test-project "../$t/$t.csproj"); done
+          "$RUNNER_TEMP/tools/dotnet-stryker" --project ${{ matrix.project }}.csproj "${tests[@]}" \
+            --config-file ../stryker-config.yaml \
+            --break-at ${{ matrix.break }} --threshold-low ${{ matrix.break }} \
+            --reporter html --reporter json --reporter progress
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: stryker-${{ matrix.project }}
+          path: ${{ matrix.tests }}/StrykerOutput

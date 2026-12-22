@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vetoable sandbox</title>
+    <base href="/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+    <style>
+        /* The sandbox wears the site's look: white, black, one signal red; Archivo; the merge mark. */
+        :root { color-scheme: light dark; --bg: light-dark(#fff, #0e0e0e); --ink: light-dark(#0b0b0b, #f2f2f0); --grey: light-dark(#6b6b6b, #a3a3a0);
+                --line: light-dark(#e3e3e0, #2a2a28); --soft: light-dark(#f5f5f3, #171716); --red: #e4002b;
+                --add: light-dark(#e8f6ec, #0f2a19); --addk: light-dark(#1d7a3a, #6fd690); --del: light-dark(#fdecef, #33121a); --delk: light-dark(#b3122f, #ff7a90); }
+        * { box-sizing: border-box; min-width: 0; }
+        body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Archivo, system-ui, sans-serif; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        h1, h2 { font-stretch: 112%; letter-spacing: -.02em; }
+
+        .sb { padding: 0 max(3vw, 16px) 32px; max-width: 1400px; margin: 0 auto; }
+        .sb-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+        .sb-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-stretch: 112%; font-size: 22px; letter-spacing: -.02em; }
+        .sb-brand svg { width: 28px; height: 28px; }
+        .sb-brand .i { stroke: var(--ink); fill: var(--ink); }
+        .sb-sub { color: var(--grey); }
+        .sb-cols { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
+        @@media (min-width: 1000px) { .sb-cols { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.4fr); } }
+        .sb-col { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: var(--bg); }
+        .sb-col h2, .sb-history h2 { margin: 0 0 12px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+        .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; }
+        .sb-col label { display: block; font-size: 13px; color: var(--grey); margin: 10px 0 4px; }
+        .sb-col select, .sb-col input, .sb-col textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 16px; }
+        .sb-primary { margin-top: 12px; width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 700; cursor: pointer; }
+        .sb-primary:hover { background: var(--red); color: #fff; }
+        .sb-primary:disabled { opacity: .5; }
+        .sb-error { color: var(--delk); }
+        .sb-hint { color: var(--grey); font-size: 14px; margin: 0 0 12px; }
+        .sb-empty { color: var(--grey); font-style: italic; }
+        .sb-order { margin-top: 16px; padding: 12px; border-radius: 8px; background: var(--soft); }
+        .sb-k { font-size: 13px; color: var(--grey); margin-bottom: 6px; }
+        .sb-row { display: flex; justify-content: space-between; padding: 3px 0; }
+        .sb-row b.chg { color: var(--addk); }
+        .sb-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+        .sb-steps li { padding: 8px 10px; border-left: 3px solid var(--line); background: var(--soft); border-radius: 0 6px 6px 0; overflow-wrap: anywhere; }
+        .sb-steps li.key { border-left-color: var(--red); }
+        time { display: block; font-size: 12px; color: var(--grey); font-variant-numeric: tabular-nums; }
+        .sb-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .sb-tabs button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); cursor: pointer; }
+        .sb-tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+        /* the approvals component (Vetoable.Blazor), styled by the host app; /approvals uses it too */
+        .vetoable-change { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0 0 12px; }
+        .vetoable-change header { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 10px; }
+        .vetoable-title { font-size: 16px; flex-basis: 100%; }
+        .vetoable-action { font-size: 12px; color: var(--grey); }
+        .vetoable-status { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--red); color: #fff; }
+        .vetoable-approvals-count, .vetoable-author { font-size: 13px; color: var(--grey); }
+        .vetoable-diff { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .vetoable-diff th { text-align: left; font-size: 12px; color: var(--grey); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+        .vetoable-diff td { padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+        .vetoable-diff td:nth-child(-n+3) { white-space: nowrap; }
+        .vetoable-decision::first-letter { text-transform: uppercase; }
+        .vetoable-diff td:nth-child(3) { background: var(--del); color: var(--delk); }
+        .vetoable-diff td:nth-child(4) { background: var(--add); color: var(--addk); }
+        .vetoable-effects { margin: 10px 0; padding-left: 18px; font-size: 14px; }
+        .vetoable-decision { margin: 4px 0; font-size: 14px; color: var(--addk); }
+        .vetoable-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
+        .vetoable-buttons label { flex: 1 1 200px; font-size: 12px; color: var(--grey); }
+        .vetoable-buttons textarea { display: block; width: 100%; min-height: 38px; margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+        .vetoable-buttons button { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 2px solid var(--ink); background: var(--bg); font-weight: 700; cursor: pointer; }
+        .vetoable-buttons .vetoable-approve, .vetoable-buttons .vetoable-apply { background: var(--ink); color: var(--bg); }
+        .vetoable-buttons button:hover { border-color: var(--red); }
+        .vetoable-error { color: var(--delk); font-size: 14px; }
+        .vetoable-empty, .vetoable-signin { color: var(--grey); font-style: italic; }
+
+        .sb-history { margin-top: 20px; border-top: 4px solid var(--ink); padding-top: 14px; }
+        .sb-history ol { list-style: none; margin: 0; padding: 0; }
+        .sb-history li { display: grid; grid-template-columns: 70px 18px minmax(0, 1fr); gap: 8px; align-items: start; padding: 5px 0; }
+        .sb-history li time { display: inline; padding-top: 2px; }
+        .sb-history .dot { width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; background: var(--line); }
+        .sb-history .lane-customer .dot { background: var(--ink); }
+        .sb-history .lane-change .dot { background: var(--red); }
+        .sb-history .lane-email .dot { background: var(--addk); }
+        .sb-note { color: var(--grey); font-size: 13px; margin-top: 12px; }
+        @@media (prefers-reduced-motion: no-preference) { .sb-steps li, .sb-history li { animation: in .35s ease-out; } }
+        @@keyframes in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    </style>
+    <HeadOutlet />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

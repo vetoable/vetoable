@@ -1,0 +1,1337 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Vetoable HTTP API",
+    "version": "0.1.0",
+    "description": "The approvals API for people (ADR 0010, ADR 0015, ADR 0016). Agents never use it: an agent's token gets 401; a customer (vetoable_kind=customer) too. When the host defines the vetoable:staff policy, every endpoint but /meta answers 403 forbidden to a signed-in user who does not meet it. This file is the contract: OpenApiContractTests fails when the endpoints differ."
+  },
+  "paths": {
+    "/vetoable/changesets": {
+      "get": {
+        "operationId": "listChangeSets",
+        "summary": "A page of the changes this person may see, newest first. Rights are checked per change on the server; a page may hold fewer than limit with a next (ADR 0015 §6).",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "all (default): every change I may see; waiting-for-me: Pending ones I may approve now (canApprove); mine: the ones I asked for, through an assistant too.",
+            "schema": {"type": "string", "enum": ["all", "waiting-for-me", "mine"]}
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated statuses; default Pending,Approved. Not with waiting-for-me (always Pending).",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next of the previous page, as it was. Opaque.",
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 100, default 50.",
+            "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 100}
+          },
+          {
+            "name": "record",
+            "in": "query",
+            "required": false,
+            "description": "Entity:key (the first colon splits; the key as changes show it) - only the changes that touch this record (as proposed, or with its real key once applied). A record the person may not read (entity or row) is an empty page.",
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {"description": "One page.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChangeSetPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "proposeChangeSet",
+        "summary": "A person proposes a change (maker-checker: they cannot approve it).",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProposeRequest"}}}},
+        "responses": {
+          "201": {"description": "Proposed.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        },
+        "parameters": [{"$ref": "#/components/parameters/CsrfHeader"}]
+      }
+    },
+    "/vetoable/changesets/{id}": {
+      "get": {
+        "operationId": "getChangeSet",
+        "parameters": [{"$ref": "#/components/parameters/Id"}],
+        "responses": {
+          "200": {
+            "description": "The change as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/approve": {
+      "post": {
+        "operationId": "approveChangeSet",
+        "parameters": [
+          {"$ref": "#/components/parameters/Id"},
+          {"$ref": "#/components/parameters/CsrfHeader"},
+          {"$ref": "#/components/parameters/IfMatch"}
+        ],
+        "requestBody": {"required": false, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DecisionRequest"}}}},
+        "responses": {
+          "200": {
+            "description": "The change after the decision, as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/VersionMismatch"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/reject": {
+      "post": {
+        "operationId": "rejectChangeSet",
+        "parameters": [
+          {"$ref": "#/components/parameters/Id"},
+          {"$ref": "#/components/parameters/CsrfHeader"},
+          {"$ref": "#/components/parameters/IfMatch"}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DecisionRequest"}}}},
+        "responses": {
+          "200": {
+            "description": "The change after the decision, as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/VersionMismatch"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawChangeSet",
+        "parameters": [
+          {"$ref": "#/components/parameters/Id"},
+          {"$ref": "#/components/parameters/CsrfHeader"},
+          {"$ref": "#/components/parameters/IfMatch"}
+        ],
+        "responses": {
+          "200": {
+            "description": "The change after the decision, as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/VersionMismatch"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/apply": {
+      "post": {
+        "operationId": "applyChangeSet",
+        "parameters": [
+          {"$ref": "#/components/parameters/Id"},
+          {"$ref": "#/components/parameters/CsrfHeader"},
+          {"$ref": "#/components/parameters/IfMatch"}
+        ],
+        "responses": {
+          "200": {
+            "description": "The change after the decision, as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/VersionMismatch"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/revert": {
+      "post": {
+        "operationId": "revertChangeSet",
+        "summary": "Proposes a new change that takes this applied one back. If-Match is the version of the applied one; the ETag is the new change's.",
+        "parameters": [
+          {"$ref": "#/components/parameters/Id"},
+          {"$ref": "#/components/parameters/CsrfHeader"},
+          {"$ref": "#/components/parameters/IfMatch"}
+        ],
+        "responses": {
+          "200": {
+            "description": "The change after the decision, as this person sees it.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonChangeSet"}}},
+            "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}
+          },
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/VersionMismatch"},
+          "422": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/changesets/{id}/questions": {
+      "get": {
+        "operationId": "listQuestions",
+        "summary": "Questions about a suggestion and the assistant's answers, oldest first, each turn shaped for this person (ADR 0023 §3): an answer that read data they may not see is hidden-for-you. 404 when the person may not see the change, or the feature is off (/meta.features.ask).",
+        "parameters": [{"$ref": "#/components/parameters/Id"}, {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}}, {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 100}}],
+        "responses": {
+          "200": {"description": "A page of turns, oldest first.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/QuestionPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "askQuestion",
+        "summary": "Asks the assistant about a suggestion (ADR 0023): it answers synchronously in a read-only explain mode with the asking person's rights. The same id again returns the same turn. 404: the person may not see the change, or the feature is off. 409 conflict: the suggestion is decided. 429 rate-limited: 20 questions per suggestion, 10 per person per hour. 503 unavailable: nothing stored.",
+        "parameters": [{"$ref": "#/components/parameters/Id"}, {"$ref": "#/components/parameters/CsrfHeader"}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/QuestionRequest"}}}},
+        "responses": {
+          "200": {"description": "The turn: the question and its answer.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/QuestionTurn"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "429": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/records/{entity}/summary": {
+      "get": {
+        "operationId": "getRecordSummary",
+        "summary": "The record badge: how many changes this person may see wait for approval or for apply on this record, and the newest one. Only for a person who may read the entity and the row (else 404); only changes they may see count.",
+        "parameters": [{"$ref": "#/components/parameters/Entity"}, {"$ref": "#/components/parameters/Key"}],
+        "responses": {
+          "200": {"description": "The badge.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RecordSummary"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/records/{entity}/history": {
+      "get": {
+        "operationId": "getRecordHistory",
+        "summary": "The record's changes this person may see, newest first, each with its audit entries. Same rights as the summary.",
+        "parameters": [
+          {"$ref": "#/components/parameters/Entity"},
+          {"$ref": "#/components/parameters/Key"},
+          {"$ref": "#/components/parameters/Cursor"},
+          {"$ref": "#/components/parameters/Limit"}
+        ],
+        "responses": {
+          "200": {"description": "One page.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RecordHistoryPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/audit": {
+      "get": {
+        "operationId": "listAudit",
+        "summary": "A page of the audit log, oldest first (by seq). An auditor (CanReadAuditAsync, default: the ids in Vetoable:Auditors) reads all of it with any filter; anyone else only the entries of one change they may see (changeSet), else 403.",
+        "parameters": [
+          {"name": "changeSet", "in": "query", "required": false, "description": "Only this change's entries.", "schema": {"type": "string", "format": "uuid"}},
+          {"name": "record", "in": "query", "required": false, "description": "Entity:key - only the entries of changes that touch this record. Auditors only.", "schema": {"type": "string"}},
+          {"name": "actor", "in": "query", "required": false, "description": "A person's id: what they did themselves and what an agent did for them (\"sam\" matches \"sam via agent:assistant\"). Auditors only.", "schema": {"type": "string"}},
+          {"name": "from", "in": "query", "required": false, "description": "Entries at or after this time (ISO 8601; without a zone: UTC).", "schema": {"type": "string", "format": "date-time"}},
+          {"name": "to", "in": "query", "required": false, "description": "Entries before this time.", "schema": {"type": "string", "format": "date-time"}},
+          {"$ref": "#/components/parameters/Cursor"},
+          {"name": "limit", "in": "query", "required": false, "description": "1 to 500, default 100.", "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 500}}
+        ],
+        "responses": {
+          "200": {"description": "One page.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuditPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/audit/verify": {
+      "get": {
+        "operationId": "verifyAudit",
+        "summary": "Checks the hash chain: of one change (anyone who may see it, or an auditor), or of the whole log (auditors). Each entry must link to the one before and the change must have one entry per version.",
+        "parameters": [{"name": "changeSet", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {"description": "The result.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuditVerifyResult"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/audit/export": {
+      "get": {
+        "operationId": "exportAudit",
+        "summary": "The audit log as one snapshot in JSON lines. The head seq is fixed when the export starts, gaps below it are waited for (up to 2 s, a transaction still committing), then every entry up to the head within from/to is one AuditEntryView line, oldest first; the last line is {\"verify\": AuditVerifyResult, \"upToSeq\": head}: the whole log up to that same head. Auditors only.",
+        "parameters": [
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date-time"}},
+          {"name": "to", "in": "query", "required": false, "schema": {"type": "string", "format": "date-time"}}
+        ],
+        "responses": {
+          "200": {"description": "JSON lines.", "content": {"application/x-ndjson": {"schema": {"type": "string"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+,
+    "/vetoable/agents/runs": {
+      "get": {
+        "operationId": "listAgentRuns",
+        "summary": "Runs of the built-in agent (its conversations), newest started first. A person sees the runs that acted for them; an agent operator (CanViewAgentRunsAsync, default: the ids in Vetoable:AgentOperators) sees every run.",
+        "parameters": [
+          {"name": "mine", "in": "query", "required": false, "description": "Only the runs that acted for me (always so for someone who is not an operator).", "schema": {"type": "boolean"}},
+          {"name": "agent", "in": "query", "required": false, "description": "Only this agent's runs (\"agent:assistant\").", "schema": {"type": "string"}},
+          {"name": "changeSet", "in": "query", "required": false, "description": "The run that proposed this change.", "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/Cursor"},
+          {"$ref": "#/components/parameters/Limit"}
+        ],
+        "responses": {
+          "200": {"description": "One page.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentRunPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/agents/runs/{id}": {
+      "get": {
+        "operationId": "getAgentRun",
+        "summary": "One run with its steps, in pages of up to 50: each message, each tool call with its arguments, exactly what the agent got back, each change it proposed. Its subject or an operator; anyone else 404.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"$ref": "#/components/parameters/Cursor"},
+          {"name": "limit", "in": "query", "required": false, "description": "1 to 50, default 50.", "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 50}}
+        ],
+        "responses": {
+          "200": {"description": "The run.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentRun"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+,
+    "/vetoable/agents": {
+      "get": {
+        "operationId": "listAgents",
+        "summary": "The agents' profiles: what each may do at most. Administrators only (CanAdministerAsync, default: the ids in Vetoable:Admins).",
+        "responses": {
+          "200": {"description": "The profiles.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentList"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/agents/{id}/view": {
+      "get": {
+        "operationId": "getAgentView",
+        "summary": "What this agent sees acting for a person: its tools' own answers byte for byte (describe_model, describe_entity), its profile's ceiling, and what it does not see and why. For me: any person, for an agent that has a profile; for someone else: administrators.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "description": "A declared agent (\"agent:assistant\"), or \"*\" for the default profile when it is on. Any other id is 404.", "schema": {"type": "string"}},
+          {"name": "for", "in": "query", "required": false, "description": "me (default), or a person's id (administrators).", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The view.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentSees"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+,
+    "/vetoable/agents/chat/conversations": {
+      "post": {
+        "operationId": "startConversation",
+        "summary": "Starts a conversation with the built-in agent for a person (the staff chat). The server decides its audience, agent and profile from who signed in; the client names none of them. Customers are refused here (their chat is a separate entry, design §19).",
+        "parameters": [{"$ref": "#/components/parameters/CsrfHeader"}],
+        "requestBody": {"required": false, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StartConversationRequest"}}}},
+        "responses": {
+          "201": {"description": "Started.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Conversation"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "get": {
+        "operationId": "listConversations",
+        "summary": "The signed-in person's own conversations with the assistant, newest started first (ADR 0016 §22): the past chats of <vetoable-assistant> and the console's Assistant tab. Staff only; nobody lists another person's conversations.",
+        "parameters": [{"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}}, {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 100}}],
+        "responses": {
+          "200": {"description": "A page, newest first.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConversationPage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/agents/chat/conversations/{id}/messages": {
+      "get": {
+        "operationId": "listMessages",
+        "summary": "The conversation's messages as typed parts, oldest first, in pages. Only its own person; anyone else 404.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"$ref": "#/components/parameters/Cursor"},
+          {"$ref": "#/components/parameters/Limit"}
+        ],
+        "responses": {
+          "200": {"description": "One page.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChatMessagePage"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "post": {
+        "operationId": "sendMessage",
+        "summary": "Sends a message and runs the agent; answers the new messages (the person's and the agent's). A repeat with the same clientMessageId answers the same messages and runs nothing.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"$ref": "#/components/parameters/CsrfHeader"}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SendMessageRequest"}}}},
+        "responses": {
+          "200": {"description": "The turn.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChatTurn"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "404": {"$ref": "#/components/responses/Problem"},
+          "409": {"$ref": "#/components/responses/Problem"},
+          "429": {"$ref": "#/components/responses/Problem"},
+          "503": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/review-record": {
+      "get": {
+        "operationId": "getReviewRecord",
+        "summary": "How the assistant is doing (ADR 0024 step 1): per agent and action, over a window of suggestions created in [from, to), how many were suggested, decided, applied, rejected, withdrawn, expired (or went out of date), failed, taken back after apply, and redone by a person (rejected, then a person's own suggestion of the same action was applied to at least one of the same records within 7 days). Read from stored changes only; one count per suggestion. For a person who may see it (CanViewReviewRecordAsync, default: the ids in Vetoable:ReviewRecordViewers); 403 for anyone else. The counts are for every suggestion in the window; the reasons of rejections only for suggestions this person may see.",
+        "parameters": [
+          {"name": "agent", "in": "query", "required": false, "description": "Only this agent (\"agent:assistant\").", "schema": {"type": "string"}},
+          {"name": "action", "in": "query", "required": false, "description": "Only this action (\"orders.hold\").", "schema": {"type": "string"}},
+          {"name": "from", "in": "query", "required": false, "description": "Suggestions created at or after this time (ISO 8601; without a zone: UTC). Default: 30 days before to.", "schema": {"type": "string", "format": "date-time"}},
+          {"name": "to", "in": "query", "required": false, "description": "Suggestions created before this time. Default: now. The window is at most 366 days.", "schema": {"type": "string", "format": "date-time"}},
+          {"name": "includeTrial", "in": "query", "required": false, "description": "Count trial suggestions too (ADR 0026). Default: left out.", "schema": {"type": "boolean"}}
+        ],
+        "responses": {
+          "200": {"description": "The review record.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReviewRecordView"}}}},
+          "400": {"$ref": "#/components/responses/Problem"},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "summary": "Every setting in force in this process, in one place (ADR 0030 step 1): what the startup checks found, then groups for people - who approves, who can see what, agents, data shown on cards, guards, background work, console and API, versions. Read-only: nothing here can be changed through the API, and nothing is stored. Only Vetoable's own settings: never a connection string, a key, a token, a policy's requirements or anyone's claims; a rule written as code is \"set in code\" and is not run for this answer. For a person who may view settings (CanViewSettingsAsync, closed by default: the ids in Vetoable:SettingsViewers, the policy vetoable:settings, and anyone who may administer); 403 for anyone else.",
+        "responses": {
+          "200": {"description": "The settings in force.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SettingsView"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/meta": {
+      "get": {
+        "operationId": "getMeta",
+        "summary": "What this server offers and who I am: the API version, the features mapped here, whether I am staff and what I may do beyond changes. Any signed-in person or customer.",
+        "responses": {
+          "200": {"description": "The meta.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Meta"}}}},
+          "401": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/vetoable/events": {
+      "get": {
+        "operationId": "events",
+        "summary": "One live stream per page: every change this person may see, as server-sent events in the order of the audit log (design §7, ADR 0017).",
+        "description": "The position of an event is the Seq of its audit entry: the SSE id. Messages: 'ready' first (id = where the stream starts, data {}); 'changeset' per transition, data StreamChangeSetEvent - only id, version and type, nothing that depends on the person: re-read the change with your own rights; 'question' per question asked about a change this person may see, data StreamQuestionEvent - its change and Seq, never the text (ADR 0023); 'resync', data StreamResync - the cursor is too old or not this server's: re-read every open resource, the stream goes on from its id; 'evicted', data {} - this person opened more than 8 streams and this is the oldest: the stream ends, do not reconnect, poll every 30 s instead. A block with only an id moves the cursor past entries this person may not see. A comment ': ping' every 15 s keeps proxies open. Rights are checked when each event is sent. A missing Seq (a transaction still in flight) is waited for up to 2 s, then taken for a rollback. The stream ends after 30 minutes; reconnect with Last-Event-ID. 500 misconfigured: the host's Partition gave one key to two stores of different audit logs; the stream is refused (ADR 0017 §8). A store made per request must implement IChangeSetStore.SourceId (the same value for the same audit log) to share a Partition key.",
+        "parameters": [
+          {"name": "Last-Event-ID", "in": "header", "required": false, "description": "The id of the last message received (an audit Seq). Without it (and without lastEventId) the stream starts now.", "schema": {"type": "string"}},
+          {"name": "lastEventId", "in": "query", "required": false, "description": "The same cursor for a client that cannot set the header (a new EventSource after the old one gave up). Last-Event-ID wins when both are sent.", "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {"description": "The stream.", "content": {"text/event-stream": {"schema": {"type": "string"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "403": {"$ref": "#/components/responses/Problem"},
+          "500": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "Entity": {"name": "entity", "in": "path", "required": true, "description": "The entity as changes name it (\"Order\").", "schema": {"type": "string"}},
+      "Key": {"name": "key", "in": "query", "required": false, "description": "The record's key as changes show it: \"10249\"; a composite key joins its parts with \",\" and escapes \"\\\" and \",\" inside a part (\"bob,admin\", \"a\\,b,c\"). In the query, not the path: a key may hold \"/\", which a path cannot carry unambiguously. Needed: without it the answer is 400.", "schema": {"type": "string"}},
+      "Cursor": {"name": "cursor", "in": "query", "required": false, "description": "The next of the previous page, as it was. Opaque.", "schema": {"type": "string"}},
+      "Limit": {"name": "limit", "in": "query", "required": false, "description": "1 to 100, default 50.", "schema": {"type": "integer", "format": "int32", "minimum": 1, "maximum": 100}},
+      "CsrfHeader": {
+        "name": "X-Vetoable-Request",
+        "in": "header",
+        "required": false,
+        "description": "Required on every write that is not authenticated by Authorization: Bearer (cookies, Windows auth, any other scheme); without it the answer is 403 csrf-header-missing (ADR 0015 §4). Send 1.",
+        "schema": {"type": "string", "enum": ["1"]}
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": false,
+        "description": "\"v{version}\" as the person saw it (the ETag), or *. A different version: 412 version-mismatch with the current change; without it the decision is unconditional (ADR 0015 §5).",
+        "schema": {"type": "string", "pattern": "^(\\*|\"v[0-9]+\")$"}
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "An error, written for people in detail, stable in code.",
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/VetoableProblem"}}}
+      },
+      "VersionMismatch": {
+        "description": "The change moved on since the person saw it: nothing was done; current is the change as they see it now.",
+        "headers": {"ETag": {"$ref": "#/components/headers/ETag"}},
+        "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/VersionMismatchProblem"}}}
+      }
+    },
+    "schemas": {
+      "ChangeSetPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/PersonChangeSet"}},
+          "next": {"type": ["string", "null"], "description": "The cursor of the next page; null at the end."}
+        }
+      },
+      "PersonChangeSet": {
+        "type": "object",
+        "description": "A change as one person sees it: the diff of entities they may read, every reason, what they may do now.",
+        "required": [
+          "approverNames",
+          "appliesOnApprove",
+          "id",
+          "action",
+          "status",
+          "author",
+          "initiator",
+          "requiredApprovals",
+          "approvals",
+          "decisions",
+          "reason",
+          "changes",
+          "hasChangesYouCannotSee",
+          "effects",
+          "revertOf",
+          "createdAtUtc",
+          "expiresAtUtc",
+          "canApprove",
+          "canWithdraw",
+          "canApply",
+          "canRevert",
+          "version",
+          "authorName",
+          "authorAgent",
+          "authorAgentId",
+          "canTakeBack",
+          "noTakeBack",
+          "deliveryNote",
+          "statusReason",
+          "actionLabel",
+          "title",
+          "summary",
+          "whyYou",
+          "outOfDate",
+          "runId",
+          "agentWork",
+          "samePending",
+          "samePendingText",
+          "canAsk",
+          "questionCount",
+          "isTrial",
+          "trialNote",
+          "instructions"
+        ],
+        "properties": {
+          "instructions": {"type": "array", "items": {"$ref": "#/components/schemas/InstructionRefView"}, "description": "The added instructions the assistant's run used when it made this suggestion (ADR 0026): source, id and version, never the text. A console extension may show them for its own source (cardSource); without one, the card says only that it was made with added instructions."},
+          "isTrial": {"type": "boolean", "description": "A trial suggestion (ADR 0026): made to try, set when it was made and never changed. Left out of the review record, marked in every window, and never applied."},
+          "trialNote": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/ServerText"}], "description": "\"Trial: nothing will be applied.\" on a trial suggestion; null otherwise. Approving and rejecting it record a verdict only."},
+          "canAsk": {"type": "boolean", "description": "This person may ask the assistant about it now (ADR 0023): staff who may see it, the feature on, not decided, under the limits."},
+          "questionCount": {"type": "integer", "format": "int32", "description": "Questions asked about it so far, by anyone (the thread may hide some answers from this person)."},
+          "approverNames": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Who may approve it, by name - on the change's own answer, while it waits, those who have not decided yet - only when approvers come from the Vetoable:Approvers list; null with a custom authorizer (it cannot list a group), in lists and once decided (ADR 0022)."},
+          "appliesOnApprove": {"type": "boolean", "description": "True when this person's approval is the last one needed and the change then applies right away: the window says \"Approving applies it now\" (ADR 0022)."},
+          "id": {"type": "string", "format": "uuid"},
+          "action": {"type": "string"},
+          "status": {"type": "string", "enum": ["Pending", "Approved", "Applied", "Rejected", "Withdrawn", "Expired", "Stale", "Failed", "Reverted"]},
+          "author": {"type": "string", "description": "Who asked, as the audit names them: \"sam\" or \"sam via agent:assistant\"."},
+          "authorName": {"type": "string", "description": "The person who asked, by name (\"Sam\"): from IVetoablePeople, else the user directory's or the signed-in user's name claim, else the id."},
+          "authorAgent": {"type": ["string", "null"], "description": "The agent that asked for them, by its display name (its profile's name, \"Northwind Assistant\"; without one, a name made from its id, \"Assistant\"); null when the person asked. A window shows it as it is and adds no word of its own (ADR 0016 §18)."},
+          "authorAgentId": {"type": ["string", "null"], "description": "The same agent's id (\"agent:assistant\"); null when the person asked."},
+          "initiator": {"type": "string", "enum": ["Human", "Agent", "Event"]},
+          "requiredApprovals": {"type": "integer", "format": "int32"},
+          "approvals": {"type": "integer", "format": "int32"},
+          "decisions": {"type": "array", "items": {"$ref": "#/components/schemas/DecisionView"}},
+          "reason": {"type": ["string", "null"], "description": "The stored reason as it is, sensitive values masked as *** (ADR 0016 §16): a rejecter's words or the system's. Show statusReason for what the system decided and decisions[].reason for what people typed (ADR 0016 §19)."},
+          "statusReason": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/ServerText"}], "description": "What the system decided and why, never labelled as a person's reason (ADR 0016 §19): data-changed (the data moved while it waited, nothing applied; written for this person from the first difference kept on the change: the key only if they may read it, values *** for a field they may not read, \"a record you may not see changed\" for an entity they may not read - ADR 0021 §4), code-changed, expired, too-old, no-permission, record-mismatch (apply refused: the stored suggestion is not the one its audit entries describe; the text names the parts - ADR 0029 §9), approval-mismatch (an approval was given for a different diff than the stored one, ADR 0029 §6), refused (the app's own words, masked), gave-up, retrying, being-applied (on the answer to an apply that found another runner applying it and waited in vain; not stored - ADR 0032), taken-back, in-force-again. Null when nothing was decided by the system (a rejection's reason is in decisions)."},
+          "changes": {"type": "array", "items": {"$ref": "#/components/schemas/PersonEntityChange"}},
+          "hasChangesYouCannotSee": {"type": "boolean"},
+          "effects": {"type": "array", "items": {"$ref": "#/components/schemas/PersonEffect"}},
+          "revertOf": {"type": ["string", "null"], "format": "uuid"},
+          "createdAtUtc": {"type": "string", "format": "date-time"},
+          "expiresAtUtc": {"type": "string", "format": "date-time"},
+          "canApprove": {"type": "boolean"},
+          "canWithdraw": {"type": "boolean"},
+          "canApply": {"type": "boolean"},
+          "canRevert": {"type": "boolean", "description": "The right: applied, and this person may take it back. Whether it can be taken back is canTakeBack."},
+          "deliveryNote": {"type": ["string", "null"], "description": "On a change with effects when effect handlers are registered but background delivery is off: \"Effects will not be sent: background delivery is off.\" (ADR 0021 §3); null otherwise."},
+          "canTakeBack": {"type": "boolean", "description": "True only when a take-back would really be proposed now: the right (canRevert) and a way to take it back - the action's declared undo, or a database revert of a change that sent no messages (ADR 0016 §18). Show Take back only for this."},
+          "noTakeBack": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/ServerText"}], "description": "Why it cannot be taken back, for someone with the right (canRevert and not canTakeBack), in people's words. Codes: messages-sent (the customer was already emailed), not-set-up, link-table (it changed a link between two records), database-key (it deleted a record whose key the database makes), owned-parts (it deleted a record with parts kept elsewhere), by-hand (anything else the app cannot put back). Null otherwise."},
+          "version": {"type": "integer", "format": "int64"},
+          "actionLabel": {"type": "string", "description": "The action in people's words, short (\"Refund\"): [AgentAction(Label = ...)], else its description, never its code name."},
+          "title": {"type": "string", "description": "The whole change in one line: the action label, its money arguments as people write them in the currency (\"$86.40\", the same in every server culture) and the records it changes by name and key (displayName, \"Adventurer GPS Watch · #99\") or else with their keys verbatim (\"Order 10249\"; a sensitive key is ***); a take-back is \"Take back: \" and the original's title."},
+          "summary": {"type": ["string", "null"], "description": "What tells this change from a similar one: its argument named reason, else its first free-text argument (\"Napkins never arrived\"), whole (up to 1000 characters), sensitive values masked as ***. A list row or a compact card shortens it at a sentence end, else a word, with an ellipsis, and keeps the whole text as its title and accessible name; the full card shows it all. In lists and on the change's own answer (ADR 0016 §14); null when it has none or the change touches rows this person may not see. A window shows it or nothing - never a value of the diff."},
+          "whyYou": {"$ref": "#/components/schemas/ServerText"},
+          "agentWork": {"oneOf": [{"$ref": "#/components/schemas/AgentWork"}, {"type": "null"}], "description": "A summary of the agent's work behind the suggestion, for anyone who may see the change - no values, no record keys. On the change's own answer, for a change an agent proposed; null for a person's proposal and in lists. (Until ADR 0029 this member was called origin; the suggestion's stored origin - its trial mark and instructions - is isTrial and instructions.)"},
+          "runId": {"type": ["string", "null"], "description": "The agent's run that proposed this change (GET /agents/runs/{id}), on the change's own answer, when this person may see that run (it acted for them, or they are an agent operator); null otherwise and in lists."},
+          "outOfDate": {"type": ["boolean", "null"], "description": "Authoritative: true when the change is pending and the data it changes moved since it was proposed, a row deleted meanwhile included (approving it would find it stale); false when it did not or it is not pending. Read on the change's own answer (GET /changesets/{id} and every decision); null in lists, which do not read the rows."},
+          "samePending": {"type": "array", "items": {"$ref": "#/components/schemas/SamePendingRef"}, "description": "Other pending changes by the same author (person and agent) with the same diff, oldest first, only those this person may see (ADR 0020 §4): approving more than one applies it more than once. Empty when none, or when this change is not pending. In lists and on the change's own answer."},
+          "samePendingText": {"oneOf": [{"type": "null"}, {"$ref": "#/components/schemas/ServerText"}], "description": "The warning about samePending in people's words, code same-pending, params count, date (the oldest twin's, \"7 Dec\"), link (the words to link to the oldest twin, \"card from 7 Dec\") and kind (what approving both does, by the rows it changes): \"The same change is already waiting for a decision — card from 7 Dec.\" then, for inserts, \"Approving both applies it twice.\"; for updates or deletes only, \"Only one of them can be applied; the other will go out of date.\"; for both, \"Approving both may apply part of it twice.\" Null when samePending is empty."}
+        }
+      },
+      "SamePendingRef": {
+        "type": "object",
+        "description": "A pending twin of a change: the same author and the same diff.",
+        "required": ["id", "createdAtUtc"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "createdAtUtc": {"type": "string", "format": "date-time"}
+        }
+      },
+      "AgentWork": {
+        "type": "object",
+        "description": "A safe summary of the agent's work behind a change: names only, never values or keys (the run itself is for its subject and operators, runId).",
+        "required": ["startedBy", "startedAtUtc", "steps", "tools", "entitiesRead", "refused"],
+        "properties": {
+          "startedBy": {"type": "string", "enum": ["chat", "trigger", "mcp"], "description": "A person's message to the built-in agent, an event of the app, or an agent over MCP (whose run Vetoable does not hold)."},
+          "startedAtUtc": {"type": ["string", "null"], "format": "date-time", "description": "When the run started; null over MCP."},
+          "steps": {"type": ["integer", "null"], "format": "int32", "description": "How many steps the run has; null over MCP."},
+          "tools": {"type": "array", "items": {"type": "string"}, "description": "The tools it called, each once, in the order first called."},
+          "entitiesRead": {"type": "array", "items": {"type": "string"}, "description": "The entities it read (describe_entity, query, get) that this person may read too."},
+          "refused": {"type": "boolean", "description": "Some tool refused it along the way (a business rule, a right)."}
+        }
+      },
+      "ServerText": {
+        "type": "object",
+        "description": "A text written for people by the server: windows translate by code with params, else show text (design §10).",
+        "required": ["code", "params", "text"],
+        "properties": {
+          "code": {"type": "string", "description": "whyYou: revert, declared, money, decision-about-person, policy."},
+          "params": {"type": "object", "additionalProperties": {"type": "string"}, "description": "whyYou: required (the number), action, category; original for a take-back."},
+          "text": {"type": "string"}
+        }
+      },
+      "DecisionView": {
+        "type": "object",
+        "required": ["approverId", "approverName", "decision", "atUtc", "reason", "askedQuestions", "selfApprovalInDevelopment"],
+        "properties": {
+          "approverId": {"type": "string"},
+          "askedQuestions": {"type": "integer", "format": "int32", "description": "Questions this decider asked about it: \"Nora approved · asked 2 questions\" (ADR 0023)."},
+          "approverName": {"type": "string", "description": "By name, like authorName."},
+          "decision": {"type": "string", "enum": ["Approve", "Reject"]},
+          "atUtc": {"type": "string", "format": "date-time"},
+          "reason": {"type": ["string", "null"], "description": "As the person typed it, sensitive values masked as *** (ADR 0016 §16)."},
+          "selfApprovalInDevelopment": {"type": "boolean", "description": "The author decided on their own suggestion through the development switch (AllowSelfApprovalInDevelopment, the Development environment only): the card says so, and the approval and its audit entry carry the mark (ADR 0029 §7)."}
+        }
+      },
+      "PersonEntityChange": {
+        "type": "object",
+        "required": ["entity", "entityLabel", "key", "kind", "fields", "notice", "payload", "stampedOnly", "isTechnical"],
+        "properties": {
+          "entity": {"type": "string"},
+          "entityLabel": {"type": "string", "description": "The entity in people's words (\"OrderLine\" reads \"Order line\"): show \"Order line 4\", never the code name (ADR 0016 §18)."},
+          "notice": {"type": ["string", "null"], "description": "A row inserted into an event-log or outbox table, in one line: \"Will notify: ProductPriceChanged\" (ADR 0021 §2); null for other rows."},
+          "stampedOnly": {"type": "boolean", "description": "A changed row whose only changes are fields the app stamps on every save (its last-edited time or person) that stay set: the card folds such rows into one line per entity type, expandable to the rows (ADR 0028 §3). A stamp that goes from empty to set, or back, is a change and is false here."},
+          "payload": {"type": ["string", "null"], "description": "With a notice: the event's payload, through the value safety net, for a disclosure; null otherwise. Values new on every run read (set when applied)."},
+          "key": {"type": "string", "description": "As changes show it (RecordKey); \"+1\" for a row the change creates until it is applied; *** if the key is sensitive and the person may not read it (ADR 0016 §15)."},
+          "kind": {"$ref": "#/components/schemas/ChangeKind"},
+          "fields": {"type": "array", "items": {"$ref": "#/components/schemas/PersonFieldChange"}},
+          "displayName": {"type": ["string", "null"], "description": "The record's name for people (\"Adventurer GPS Watch\"): its display field (vetoable.json displayField, else DisplayName, Name or Title) when the change was made - before it for a changed or deleted row, after it for a new one. *** if the person may not read that field; null when the entity has none (show entityLabel and key). Show the key next to it (\"Adventurer GPS Watch · #99\"): two records may have the same name (ADR 0019 §7)."},
+          "displayNameNow": {"type": ["string", "null"], "description": "On the change's own answer, while it waits: the record's name now, when it differs from displayName (renamed meanwhile); show it as \"now: ...\" like a field's now. *** like displayName; null otherwise and in lists."},
+          "isTechnical": {"type": "boolean", "description": "The row belongs to an entity its package marked technical (a counter row an apply updates to serialise a cap): people need not read it, so a window may fold it. It stays in the diff and the fingerprint (ADR 0026). It is folded with the stamped-only rows, one line per entity type, with its own count line. False for the app's own entities."}
+        }
+      },
+      "ChangeKind": {"type": "string", "enum": ["Added", "Modified", "Deleted"]},
+      "PersonFieldChange": {
+        "type": "object",
+        "required": ["field", "before", "after", "ref", "label", "type", "currency", "now", "isTechnical"],
+        "properties": {
+          "field": {"type": "string"},
+          "before": {"type": ["string", "null"], "description": "Invariant text, as the diff has it (\"86.4\"). *** (with type masked) for a sensitive field the person may not read (ADR 0016 §15); the same for after and now."},
+          "after": {"type": ["string", "null"]},
+          "ref": {"type": ["string", "null"], "description": "The entity a \"+n\" in after refers to: a row the same change creates."},
+          "label": {"type": "string", "description": "The field's name for people (\"OrderId\" reads \"Order\", \"CreditLimit\" reads \"Credit limit\")."},
+          "type": {"type": "string", "enum": ["money", "number", "date", "datetime", "boolean", "text", "masked"], "description": "How to show before, after and now (Intl in the browser); the values stay invariant strings. money: [Money] on the field. A key or a reference to another record is text: shown verbatim, never as a number with separators."},
+          "currency": {"type": ["string", "null"], "description": "ISO 4217 for money (VetoableOptions.Currency); null otherwise."},
+          "now": {"type": ["string", "null"], "description": "Non-null only when the field's value in the database now differs from before (on the change's own answer, for a pending change, a row the person may see); null otherwise - unchanged, not read, or in lists. Do not infer out-of-date from now: read outOfDate."},
+          "isTechnical": {"type": "boolean", "description": "A field its package marked technical (an epoch, a revision): sent, so an approver can open it; a window folds it by default under a count line. It is in the diff and the fingerprint like any other (ADR 0026). False for the app's own fields."}
+        }
+      },
+      "PersonEffect": {
+        "type": "object",
+        "required": ["kind", "text"],
+        "properties": {
+          "kind": {"type": "string"},
+          "text": {"type": "string", "description": "For people (ADR 0016 §12-14). A row the change creates reads \"the new Refund\"; a field reference ({{field Customer 2 Email}}) reads as the field's value (the one the change writes, else the one now) if this person may read that field (entity, row scope, CanReadSensitiveAsync for a sensitive field), else ***; values of sensitive fields of the rows around the change (two steps) are masked as ***. The effect's payload is never shown to people. In lists: the effect's kind only."}
+        }
+      },
+      "ProposeRequest": {
+        "type": "object",
+        "required": ["action", "arguments"],
+        "properties": {"action": {"type": "string"}, "arguments": {"description": "The action's arguments: a JSON object."}, "trial": {"type": ["boolean", "null"], "description": "Make it a trial suggestion (ADR 0026): needs the named right trial.create, else 403. Set here and never changed."}}
+      },
+      "DecisionRequest": {"type": "object", "properties": {"reason": {"type": ["string", "null"]}}},
+      "QuestionRequest": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "description": "Made by the client: the same id again is the same turn (a double click, a retry)."},
+          "text": {"type": "string", "minLength": 1, "maxLength": 1000}
+        }
+      },
+      "QuestionFactView": {
+        "type": "object",
+        "description": "A fact chip from a read the answer made, drawn in the card's words: 'Adventurer GPS Watch · #99 · Available stock 100'.",
+        "required": ["tool", "entity", "key", "field", "value"],
+        "properties": {
+          "tool": {"type": "string", "enum": ["describe_model", "describe_entity", "query", "get"]},
+          "entity": {"type": ["string", "null"]},
+          "key": {"type": ["string", "null"]},
+          "field": {"type": ["string", "null"]},
+          "value": {"type": ["string", "null"], "description": "As the asker read it: a sensitive value they may not see is ***."},
+          "entityLabel": {"type": ["string", "null"], "description": "The entity in people's words ('Catalog item'), as the card's diff says it."},
+          "fieldLabel": {"type": ["string", "null"], "description": "The field in people's words ('Available stock'), as the card's diff says it."},
+          "recordName": {"type": ["string", "null"], "description": "The record's name ('Adventurer GPS Watch'): its display field as the answer read it, else the card's name for it; null when it has none. A chip shows it with the key, never the property names."}
+        }
+      },
+      "QuestionAnswer": {
+        "type": "object",
+        "required": ["text", "facts"],
+        "properties": {
+          "text": {"type": "string", "description": "Plain text: render it as text, never as HTML or markdown (ADR 0023 §5)."},
+          "facts": {"type": "array", "items": {"$ref": "#/components/schemas/QuestionFactView"}},
+          "modelText": {"type": ["string", "null"], "description": "The model's own words before the server took internal identifiers out of text (ADR 0023): only for an auditor or an admin, else null or absent. Plain text, like text."}
+        }
+      },
+      "QuestionTurn": {
+        "type": "object",
+        "required": ["id", "seq", "askedBy", "askedByName", "askedAtUtc", "statusAtAsk", "text", "answer", "answerState"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "seq": {"type": "integer", "format": "int32", "description": "Its place among this suggestion's questions, from 1."},
+          "askedBy": {"type": "string"},
+          "askedByName": {"type": "string"},
+          "askedAtUtc": {"type": "string", "format": "date-time"},
+          "statusAtAsk": {"type": "string", "enum": ["Pending", "Approved", "Applied", "Rejected", "Withdrawn", "Expired", "Stale", "Failed", "Reverted"], "description": "The suggestion's status when it was asked: 'Asked while Waiting' when it differs from now."},
+          "text": {"type": "string", "description": "The question, through the value safety net (*** for a sensitive value)."},
+          "answer": {"oneOf": [{"$ref": "#/components/schemas/QuestionAnswer"}, {"type": "null"}], "description": "Null unless answerState is answered."},
+          "answerState": {"type": "string", "enum": ["answered", "answering", "failed", "interrupted", "hidden-for-you"], "description": "answering: no answer yet and asked within the time limit (60 s) and a margin - decided from the stored turn, the same on every instance; after that, interrupted."}
+        }
+      },
+      "QuestionPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/QuestionTurn"}}, "next": {"type": ["string", "null"]}}
+      },
+      "StreamQuestionEvent": {
+        "type": "object",
+        "description": "data of a 'question' message of /vetoable/events: someone asked about a change this person may see. No text (ADR 0023): re-read the questions with your own rights.",
+        "required": ["changeSetId", "seq"],
+        "properties": {"changeSetId": {"type": "string", "format": "uuid"}, "seq": {"type": "integer", "format": "int64", "description": "The audit entry's Seq (the SSE id)."}}
+      },
+      "StreamChangeSetEvent": {
+        "type": "object",
+        "description": "data of a 'changeset' message of /vetoable/events: a change this person may see moved to version. Nothing else: no rights, values or reasons (design U3).",
+        "required": ["type", "changeSetId", "version"],
+        "properties": {
+          "type": {"type": "string", "description": "The CloudEvents type of the transition, as in ADR 0008: vetoable.changeset.proposed, .approved, .rejected, .applied ..."},
+          "changeSetId": {"type": "string", "format": "uuid"},
+          "version": {"type": "integer", "format": "int64", "description": "The version this transition made. Re-read the change when your copy is older."}
+        }
+      },
+      "StreamResync": {
+        "type": "object",
+        "description": "data of a 'resync' message of /vetoable/events: events were not kept for this cursor; re-read every open resource.",
+        "required": ["reason"],
+        "properties": {"reason": {"type": "string", "enum": ["too-far-behind", "unknown-cursor"]}}
+      },
+      "VetoableProblem": {
+        "type": "object",
+        "required": ["title", "status", "detail", "code", "traceId"],
+        "properties": {
+          "title": {"type": "string"},
+          "status": {"type": "integer", "format": "int32"},
+          "detail": {"type": "string"},
+          "code": {
+            "type": "string",
+            "enum": [
+              "unauthenticated",
+              "not-found",
+              "bad-request",
+              "forbidden",
+              "conflict",
+              "refused",
+              "unavailable",
+              "csrf-header-missing",
+              "version-mismatch",
+              "rate-limited",
+              "misconfigured"
+            ]
+          },
+          "traceId": {"type": "string"}
+        }
+      },
+      "VersionMismatchProblem": {
+        "type": "object",
+        "required": ["title", "status", "detail", "code", "traceId", "current"],
+        "properties": {
+          "title": {"type": "string"},
+          "status": {"type": "integer", "format": "int32"},
+          "detail": {"type": "string"},
+          "code": {
+            "type": "string",
+            "enum": [
+              "unauthenticated",
+              "not-found",
+              "bad-request",
+              "forbidden",
+              "conflict",
+              "refused",
+              "unavailable",
+              "csrf-header-missing",
+              "version-mismatch",
+              "rate-limited",
+              "misconfigured"
+            ]
+          },
+          "traceId": {"type": "string"},
+          "current": {"$ref": "#/components/schemas/PersonChangeSet"}
+        }
+      },
+      "RecordSummary": {
+        "type": "object",
+        "description": "Counts only the changes this person may see.",
+        "required": ["entity", "key", "waiting", "approved", "capped", "lastChangeId", "lastChangedAtUtc"],
+        "properties": {
+          "entity": {"type": "string"},
+          "key": {"type": "string"},
+          "waiting": {"type": "integer", "format": "int32", "description": "Pending changes on this record."},
+          "approved": {"type": "integer", "format": "int32", "description": "Approved changes not applied yet."},
+          "capped": {"type": "boolean", "description": "True when the record has more open changes than one answer counts (100): waiting and approved are then at least these numbers."},
+          "lastChangeId": {"type": ["string", "null"], "format": "uuid", "description": "The newest change on this record, any status."},
+          "lastChangedAtUtc": {"type": ["string", "null"], "format": "date-time", "description": "When the newest change was proposed."}
+        }
+      },
+      "RecordHistoryPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/RecordHistoryItem"}},
+          "next": {"type": ["string", "null"], "description": "The cursor of the next page; null at the end."}
+        }
+      },
+      "RecordHistoryItem": {
+        "type": "object",
+        "required": ["change", "audit"],
+        "properties": {
+          "change": {"$ref": "#/components/schemas/PersonChangeSet"},
+          "audit": {"type": "array", "items": {"$ref": "#/components/schemas/AuditEntryView"}, "description": "The change's audit entries, oldest first."}
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/AuditEntryView"}},
+          "next": {"type": ["string", "null"], "description": "The cursor of the next page; null at the end."}
+        }
+      },
+      "AuditVerifyResult": {
+        "type": "object",
+        "required": ["intact", "checked", "firstBroken", "problems", "entries"],
+        "properties": {
+          "intact": {"type": "boolean"},
+          "checked": {"type": "integer", "format": "int64", "description": "How many entries were checked."},
+          "firstBroken": {"type": ["integer", "null"], "format": "int64", "description": "The seq of the first entry changed after it was written."},
+          "problems": {"type": "array", "items": {"$ref": "#/components/schemas/AuditProblem"}},
+          "entries": {"type": "array", "items": {"$ref": "#/components/schemas/AuditEntryState"}, "description": "Per entry, for one change; empty for the whole log."}
+        }
+      },
+      "AuditProblem": {
+        "type": "object",
+        "required": ["code", "changeSetId", "seq", "text", "element"],
+        "properties": {
+          "code": {"type": "string", "enum": ["entry-changed", "entries-missing", "entry-without-change", "unknown-version", "version-went-back", "unknown-event", "suggestion-changed"], "description": "unknown-event, unknown-version: a later version of Vetoable wrote the entry (seq); this one cannot check the suggestion and does not act on it - not tampering. entry-changed, version-went-back: an entry of the chain (seq). entries-missing, entry-without-change: the chain and the suggestion's version. suggestion-changed: the chain is intact, but the stored suggestion is not the one it describes; element says which part (ADR 0029 §9)."},
+          "changeSetId": {"type": "string", "format": "uuid"},
+          "seq": {"type": ["integer", "null"], "format": "int64"},
+          "element": {"type": ["string", "null"], "enum": ["diff", "fingerprint", "status", "approvals", "appliedDiff", "origin", "requiredApprovals", "action", "author", "expiry", "revertOf", "createdAt", "modelHash", "initiator", "storedCopy", null], "description": "With suggestion-changed: the part of the stored suggestion that differs from what its audit entries recorded. Null for the other codes."},
+          "text": {"type": "string", "description": "For people; windows translate by code."}
+        }
+      },
+      "AuditEntryState": {
+        "type": "object",
+        "required": ["seq", "state"],
+        "properties": {
+          "seq": {"type": "integer", "format": "int64"},
+          "state": {"type": "string", "enum": ["ok", "broken", "unchecked"], "description": "unchecked: after a broken entry of the same chain."}
+        }
+      },
+      "AgentRunPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/AgentRunSummary"}},
+          "next": {"type": ["string", "null"], "description": "The cursor of the next page; null at the end."}
+        }
+      },
+      "AgentRunSummary": {
+        "type": "object",
+        "required": ["id", "agent", "agentName", "actingFor", "actingForName", "kind", "startedAtUtc", "updatedAtUtc", "steps", "lastStep", "proposed"],
+        "properties": {
+          "id": {"type": "string"},
+          "agent": {"type": "string", "description": "The agent's id (\"agent:assistant\")."},
+          "agentName": {"type": "string", "description": "The agent's display name (\"Northwind Assistant\") (ADR 0016 §18)."},
+          "actingFor": {"type": ["string", "null"], "description": "The person it acted for; null when the agent acted alone."},
+          "actingForName": {"type": ["string", "null"], "description": "That person by name (\"Sam Ortiz\"): show this, e.g. for whose message a step is (\"Sam Ortiz wrote\")."},
+          "kind": {"type": "string", "enum": ["chat", "trigger"], "description": "Started by a person's message, or by an event of the app."},
+          "startedAtUtc": {"type": "string", "format": "date-time"},
+          "updatedAtUtc": {"type": "string", "format": "date-time"},
+          "steps": {"type": "integer", "format": "int32"},
+          "lastStep": {"type": ["string", "null"], "description": "The last step in a line, for a list."},
+          "proposed": {"type": "array", "items": {"type": "string", "format": "uuid"}, "description": "The changes it proposed."}
+        }
+      },
+      "AgentRun": {
+        "type": "object",
+        "required": ["run", "steps", "next"],
+        "properties": {
+          "run": {"$ref": "#/components/schemas/AgentRunSummary"},
+          "steps": {"type": "array", "items": {"$ref": "#/components/schemas/AgentRunStep"}},
+          "next": {"type": ["string", "null"], "description": "The next page of steps; null at the end."}
+        }
+      },
+      "AgentRunStep": {
+        "type": "object",
+        "description": "One step: message (role, text), call (name, arguments), result (name, result: exactly what the agent got back, byte for byte), refused (a tool's error, text), proposed (changeSetId).",
+        "required": ["index", "kind", "role", "text", "name", "arguments", "result", "changeSetId", "atUtc", "fullResultStored"],
+        "properties": {
+          "index": {"type": "integer", "format": "int32"},
+          "kind": {"type": "string", "enum": ["message", "notice", "call", "result", "refused", "proposed"]},
+          "role": {"type": ["string", "null"], "enum": ["user", "assistant", null]},
+          "text": {"type": ["string", "null"]},
+          "name": {"type": ["string", "null"], "description": "The tool."},
+          "arguments": {"type": ["string", "null"], "description": "The call's arguments as JSON text."},
+          "result": {"type": ["string", "null"], "description": "Exactly what the agent got back from the tool (JSON text)."},
+          "changeSetId": {"type": ["string", "null"], "format": "uuid"},
+          "atUtc": {"type": ["string", "null"], "format": "date-time", "description": "When the message was made, when the model client says."},
+          "fullResultStored": {"type": "boolean", "description": "The result was too large and the agent got it capped (result is what it got); the full result is kept in the run record."}
+        }
+      },
+      "AgentList": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/AgentProfileView"}}}
+      },
+      "AgentProfileView": {
+        "type": "object",
+        "required": ["id", "name", "actions", "entities", "source"],
+        "properties": {
+          "id": {"type": "string", "description": "The agent; \"*\" for the default profile every agent gets when none is declared."},
+          "name": {"type": "string", "description": "Its display name: vetoable.json agents.<id>.name, else made from its id."},
+          "actions": {"type": "array", "items": {"type": "string"}, "description": "Actions it may propose, at most."},
+          "entities": {"type": ["array", "null"], "items": {"type": "string"}, "description": "Entities it may read, at most; null: every entity the person it acts for may read."},
+          "source": {"type": "string", "enum": ["declared", "default"]}
+        }
+      },
+      "AgentSees": {
+        "type": "object",
+        "description": "Nothing here is written by hand: it is the agent's own view (AgentView) and its tools' answers.",
+        "required": ["agent", "agentName", "profile", "actingFor", "actingForName", "modelHash", "ceiling", "tools", "entities", "canPropose", "notVisible", "raw"],
+        "properties": {
+          "agent": {"type": "string"},
+          "agentName": {"type": "string", "description": "The agent's display name."},
+          "actingForName": {"type": "string", "description": "The person it acts for, by name."},
+          "profile": {"type": "string", "enum": ["declared", "default"], "description": "default: the view of \"*\", the profile every undeclared agent gets when none is declared."},
+          "actingFor": {"type": "string", "description": "The person it acts for in this view (\"me\" resolved)."},
+          "modelHash": {"type": "string"},
+          "ceiling": {"$ref": "#/components/schemas/AgentCeiling"},
+          "tools": {"type": "array", "items": {"type": "string"}, "description": "The tools it gets."},
+          "entities": {"type": "array", "items": {"$ref": "#/components/schemas/AgentModelEntity"}},
+          "canPropose": {"type": "array", "items": {"$ref": "#/components/schemas/AgentCanPropose"}},
+          "notVisible": {"type": "array", "items": {"$ref": "#/components/schemas/AgentNotVisible"}},
+          "raw": {"$ref": "#/components/schemas/AgentRawOutput"}
+        }
+      },
+      "AgentCeiling": {
+        "type": "object",
+        "description": "The profile: the most this agent could ever do, whoever it acts for.",
+        "required": ["actions", "entities"],
+        "properties": {
+          "actions": {"type": "array", "items": {"type": "string"}},
+          "entities": {"type": ["array", "null"], "items": {"type": "string"}}
+        }
+      },
+      "AgentModelEntity": {
+        "type": "object",
+        "required": ["name", "description", "readOnly", "fields", "links"],
+        "properties": {
+          "name": {"type": "string"},
+          "description": {"type": ["string", "null"]},
+          "readOnly": {"type": "boolean"},
+          "fields": {"type": "array", "items": {"$ref": "#/components/schemas/AgentModelField"}},
+          "links": {"type": "array", "items": {"type": "string"}, "description": "Entities it is related to."}
+        }
+      },
+      "AgentModelField": {
+        "type": "object",
+        "required": ["name", "description", "sensitive", "readOnly"],
+        "properties": {
+          "name": {"type": "string"},
+          "description": {"type": ["string", "null"]},
+          "sensitive": {"type": "boolean", "description": "Its values reach the agent as ***."},
+          "readOnly": {"type": "boolean"}
+        }
+      },
+      "AgentCanPropose": {
+        "type": "object",
+        "required": ["action", "label", "approvals"],
+        "properties": {
+          "action": {"type": "string"},
+          "label": {"type": "string"},
+          "approvals": {"type": ["integer", "null"], "format": "int32", "description": "Declared in code or vetoable.json; null: decided per change by the app's approval policy."}
+        }
+      },
+      "AgentNotVisible": {
+        "type": "object",
+        "required": ["name", "kind", "reason"],
+        "properties": {
+          "name": {"type": "string", "description": "\"Invoice\", \"credit.raise\", \"Customer.Email\"."},
+          "kind": {"type": "string", "enum": ["entity", "field", "action"]},
+          "reason": {"$ref": "#/components/schemas/ServerText"}
+        }
+      },
+      "AgentRawOutput": {
+        "type": "object",
+        "description": "The tools' own answers, byte for byte as the agent receives them.",
+        "required": ["describeModel", "describeEntity"],
+        "properties": {
+          "describeModel": {"type": "string"},
+          "describeEntity": {"type": "object", "additionalProperties": {"type": "string"}, "description": "By entity."}
+        }
+      },
+      "ConversationSummary": {
+        "type": "object",
+        "required": ["id", "createdAtUtc", "updatedAtUtc", "title"],
+        "properties": {
+          "id": {"type": "string"},
+          "createdAtUtc": {"type": "string", "format": "date-time"},
+          "updatedAtUtc": {"type": "string", "format": "date-time"},
+          "title": {"type": "string", "description": "The person's first message, shortened to at most 80 characters; empty for a conversation with no message yet."}
+        }
+      },
+      "ConversationPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/ConversationSummary"}}, "next": {"type": ["string", "null"]}}
+      },
+      "Conversation": {
+        "type": "object",
+        "required": ["id", "audience", "agent", "createdAtUtc", "isTrial"],
+        "properties": {
+          "isTrial": {"type": "boolean", "description": "A rehearsal (ADR 0026): everything the assistant proposes in it, also when it resumes, is a Trial suggestion. Set when it started; never changes."},
+          "id": {"type": "string", "description": "Not guessable; bound to the person who started it."},
+          "audience": {"type": "string", "enum": ["staff", "customer"], "description": "Chosen by the server from who signed in, fixed at creation."},
+          "agent": {"type": "string", "description": "Chosen by the server for the audience (AgentChatOptions.StaffAgentId)."},
+          "createdAtUtc": {"type": "string", "format": "date-time"}
+        }
+      },
+      "StartConversationRequest": {
+        "type": "object",
+        "properties": {"trial": {"type": ["boolean", "null"], "description": "Start a rehearsal: needs the named right trial.create, else 403. Set here and never changed."}}
+      },
+      "SendMessageRequest": {
+        "type": "object",
+        "required": ["clientMessageId", "text"],
+        "properties": {
+          "clientMessageId": {"type": "string", "description": "Chosen by the client, 1 to 100 characters: a retry of a send is the same message."},
+          "text": {"type": "string", "description": "1 to 4000 characters."}
+        }
+      },
+      "ChatTurn": {
+        "type": "object",
+        "required": ["messages"],
+        "properties": {"messages": {"type": "array", "items": {"$ref": "#/components/schemas/ChatMessageView"}, "description": "The person's message and the agent's answer."}}
+      },
+      "ChatMessagePage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/ChatMessageView"}},
+          "next": {"type": ["string", "null"], "description": "The cursor of the next page; null at the end."}
+        }
+      },
+      "ChatMessageView": {
+        "type": "object",
+        "required": ["id", "role", "atUtc", "parts", "clientMessageId"],
+        "properties": {
+          "id": {"type": "string"},
+          "role": {"type": "string", "enum": ["me", "assistant"]},
+          "atUtc": {"type": ["string", "null"], "format": "date-time"},
+          "parts": {"type": "array", "items": {"$ref": "#/components/schemas/ChatPart"}},
+          "clientMessageId": {"type": ["string", "null"], "description": "The id the client sent it with."}
+        }
+      },
+      "ChatPart": {
+        "type": "object",
+        "description": "A typed part; the server projects them per audience: a customer never receives step, refused or change-ref (design §19). text: text; change-ref: changeSetId; step: name, summary; refused: name (the tool), text (the words of the rule or check that refused it, through the value safety net: a sensitive value of a record the conversation named reads ***; ADR 0013); notice: text; request-status: requestId, status.",
+        "required": ["kind", "text", "changeSetId", "name", "summary", "requestId", "status"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["text", "change-ref", "step", "refused", "notice", "request-status"]},
+          "text": {"type": ["string", "null"]},
+          "changeSetId": {"type": ["string", "null"], "format": "uuid"},
+          "name": {"type": ["string", "null"], "description": "A step's or a refusal's tool."},
+          "summary": {"type": ["string", "null"], "description": "A step: the entity it was about (\"CatalogItem\"), when it named one; null otherwise. Names only, never what the tool read."},
+          "requestId": {"type": ["string", "null"]},
+          "status": {"type": ["string", "null"]}
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": ["apiVersion", "me", "features", "can", "seam", "seamLevel", "packages", "extensions"],
+        "properties": {
+          "seam": {"type": "integer", "format": "int32", "description": "The breaking version of the contracts packages build on (ADR 0026): raised when one changes incompatibly; a package must match it."},
+          "seamLevel": {"type": "integer", "format": "int32", "description": "The additive level: raised when a seam is added without breaking any; a package needs at least the level it was built with."},
+          "extensions": {"type": "array", "items": {"$ref": "#/components/schemas/MetaExtension"}, "description": "Console sections installed packages add (ADR 0026): only those this person has the right to. The console imports the module once and shows the element."},
+          "packages": {"type": "array", "items": {"$ref": "#/components/schemas/MetaPackage"}, "description": "The packages installed on this server (ADR 0026): so a console shows or hides what they bring."},
+          "apiVersion": {"type": "string"},
+          "me": {"$ref": "#/components/schemas/MetaMe"},
+          "features": {"type": "object", "additionalProperties": {"type": "boolean"}, "description": "What is mapped on this server: changes, records, audit, agentRuns, reviewRecord, settings, agents, chat, events, ask (questions about a suggestion: AddVetoableAgent with an IChatClient, ADR 0023)."},
+          "can": {"$ref": "#/components/schemas/MetaCan"}
+        }
+      },
+      "InstructionRefView": {
+        "type": "object",
+        "required": ["source", "id", "version"],
+        "properties": {"source": {"type": "string", "description": "Who gave it (a package id)."}, "id": {"type": "string"}, "version": {"type": "integer", "format": "int32"}}
+      },
+      "MetaExtension": {
+        "type": "object",
+        "required": ["id", "title", "group", "script", "element", "right", "cardSource", "cardElement"],
+        "properties": {
+          "id": {"type": "string", "description": "Lower-case letters, digits and dashes; the console's route is #/ext/<id>."},
+          "title": {"type": "string"},
+          "group": {"type": "string", "enum": ["main", "admin"], "description": "main: beside the Inbox; admin: under the line."},
+          "script": {"type": "string", "description": "A path on this site to a module that defines the element."},
+          "element": {"type": "string", "description": "The custom element the module defines (\"lessons-page\")."},
+          "right": {"type": ["string", "null"], "description": "The named right that decides who sees it; null: everyone who may use the console."},
+          "cardSource": {"type": ["string", "null"], "description": "The source id of added instructions this extension shows on a card (ADR 0026); null: none."},
+          "cardElement": {"type": ["string", "null"], "description": "The custom element, from the same module, that a card shows for cardSource, with the property refs and the attribute change-id; null: none."}
+        }
+      },
+      "MetaPackage": {
+        "type": "object",
+        "required": ["id", "name", "version", "features", "rights"],
+        "properties": {
+          "id": {"type": "string", "description": "Lower-case letters and digits (\"pro\"); the prefix of its tables and audit events."},
+          "name": {"type": "string"}, "version": {"type": "string"},
+          "features": {"type": "array", "items": {"type": "string"}},
+          "rights": {"type": "array", "items": {"type": "string"}, "description": "The named rights it declares (\"lessons.manage\")."}
+        }
+      },
+      "MetaMe": {
+        "type": "object",
+        "required": ["id", "name", "kind", "staff"],
+        "properties": {
+          "id": {"type": "string"}, "name": {"type": "string"}, "kind": {"type": "string", "enum": ["person", "customer"]},
+          "staff": {"type": "boolean", "description": "May use the staff endpoints: always, unless the host defines the vetoable:staff policy and this person does not meet it."}
+        }
+      },
+      "ReviewRecordView": {
+        "type": "object",
+        "required": ["fromUtc", "toUtc", "minDecided", "items", "includesTrial"],
+        "properties": {
+          "includesTrial": {"type": "boolean", "description": "Trial suggestions are counted in these rows (the request asked for them); by default they are left out."},
+          "fromUtc": {"type": "string", "format": "date-time"},
+          "toUtc": {"type": "string", "format": "date-time"},
+          "minDecided": {"type": "integer", "format": "int32", "description": "Under this many decided suggestions show the count, not a percentage (10)."},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/ReviewRecordRow"}, "description": "One row per agent and action that made a suggestion in the window, by agent, then action. Counts are returned whatever their size."}
+        }
+      },
+      "ReviewRecordRow": {
+        "type": "object",
+        "description": "Every suggestion is in exactly one of applied, takenBack, rejected, withdrawn, expired, failed, waiting. suggested = decided + waiting; decided = applied + takenBack + rejected + withdrawn + expired + failed.",
+        "required": ["agent", "agentName", "action", "actionLabel", "suggested", "decided", "applied", "rejected", "withdrawn", "expired", "failed", "takenBack", "redone", "waiting", "rightFirstTime", "reasons", "moreReasons"],
+        "properties": {
+          "agent": {"type": "string", "description": "The agent's id (\"agent:assistant\")."},
+          "agentName": {"type": "string", "description": "Its display name."},
+          "action": {"type": "string", "description": "The action's name (\"orders.hold\")."},
+          "actionLabel": {"type": "string", "description": "The action in people's words (\"Place an order on hold\")."},
+          "suggested": {"type": "integer", "format": "int32"},
+          "decided": {"type": "integer", "format": "int32", "description": "Suggestions with an outcome. Waiting ones (pending, or approved and not applied yet) are not decided."},
+          "applied": {"type": "integer", "format": "int32", "description": "Applied and still in force."},
+          "rejected": {"type": "integer", "format": "int32"},
+          "withdrawn": {"type": "integer", "format": "int32"},
+          "expired": {"type": "integer", "format": "int32", "description": "Expired, or went out of date (stale) before it could be applied."},
+          "failed": {"type": "integer", "format": "int32"},
+          "takenBack": {"type": "integer", "format": "int32", "description": "Applied, then taken back by a person (counted here, not in applied)."},
+          "redone": {"type": "integer", "format": "int32", "description": "Of the rejected ones: a person then made their own suggestion of the same action, applied it, to at least one of the same records, within 7 days of the rejection."},
+          "waiting": {"type": "integer", "format": "int32"},
+          "rightFirstTime": {"type": ["number", "null"], "format": "double", "description": "applied / decided, 0 to 1; null when nothing is decided. Show it as a percentage only from minDecided decided."},
+          "reasons": {"type": "array", "items": {"$ref": "#/components/schemas/ReviewRecordReason"}, "description": "Reasons people gave when they rejected, newest first, at most 20, only for suggestions this person may see (at most 200 are checked per row; moreReasons is true when more may follow). A reason that is blank after masking is an empty string: show \"No reason given\"."},
+          "moreReasons": {"type": "boolean", "description": "There may be more reasons than the 20 listed: more were found, or the 200 rights checks ran out before the rest."}
+        }
+      },
+      "ReviewRecordReason": {
+        "type": "object",
+        "required": ["changeSetId", "atUtc", "reason", "by", "title"],
+        "properties": {
+          "changeSetId": {"type": "string", "format": "uuid"},
+          "atUtc": {"type": "string", "format": "date-time", "description": "When it was rejected."},
+          "reason": {"type": "string", "description": "As the person who rejected wrote it; masked like everywhere a reason is shown."},
+          "by": {"type": "string", "description": "Who rejected it, by name."},
+          "title": {"type": "string", "description": "The suggestion in one line (\"Refund $86.40 · Order 10249\"), as this person may read it."}
+        }
+      },
+      "SettingsView": {
+        "type": "object",
+        "required": ["degraded", "attention", "groups"],
+        "properties": {
+          "degraded": {"type": "boolean", "description": "A startup check left a warning (VetoableHealth.Degraded)."},
+          "attention": {"type": "array", "items": {"$ref": "#/components/schemas/SettingsAttention"}, "description": "Needs attention: what the startup checks found, warnings first, then advice, then notes. Show it above the groups."},
+          "groups": {"type": "array", "items": {"$ref": "#/components/schemas/SettingsGroup"}, "description": "In a fixed order: approvals, visibility, agents, cards, guards, background, console, versions."}
+        }
+      },
+      "SettingsAttention": {
+        "type": "object",
+        "required": ["kind", "text"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["warning", "advice", "note"], "description": "warning: something is not as safe or does not work as it should; advice: Vetoable cannot check it, the app should read it; note: found at startup, not a problem."},
+          "text": {"type": "string", "description": "Written by the server for people."}
+        }
+      },
+      "SettingsGroup": {
+        "type": "object",
+        "required": ["id", "title", "about", "items", "sections"],
+        "properties": {
+          "id": {"type": "string", "enum": ["approvals", "visibility", "agents", "cards", "guards", "background", "console", "versions"]},
+          "title": {"type": "string", "description": "For people (\"Who approves\")."},
+          "about": {"type": "string", "description": "One sentence about the group."},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/SettingsItem"}, "description": "Settings of the whole group."},
+          "sections": {"type": "array", "items": {"$ref": "#/components/schemas/SettingsSection"}, "description": "Settings of one thing each: an action, an entity, an agent profile, a console. Empty when the group has none."}
+        }
+      },
+      "SettingsSection": {
+        "type": "object",
+        "required": ["id", "title", "items"],
+        "properties": {
+          "id": {"type": "string", "description": "Stable within its group (\"action:refunds.issue\")."},
+          "title": {"type": "string", "description": "For people (\"Refund\")."},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/SettingsItem"}}
+        }
+      },
+      "SettingsItem": {
+        "type": "object",
+        "description": "One setting in force. Read-only in this version: a later one may add editable and changedBy; a reader ignores what it does not know.",
+        "required": ["id", "label", "value", "source", "protects", "values", "more"],
+        "properties": {
+          "id": {"type": "string", "description": "Stable: names the setting (\"action:refunds.issue.approvals\")."},
+          "label": {"type": "string", "description": "In plain words."},
+          "value": {"type": "string", "description": "The value in plain words (\"Yes\", \"2\", \"7 days\", \"Set in code\"). For a list, what the list is; its entries are in values."},
+          "source": {"type": "string", "enum": ["code", "attribute", "vetoable.json", "appsettings", "policy", "default", "fixed"], "description": "Where the value comes from: the app's code, an attribute on its classes, vetoable.json, the configuration (appsettings or another provider), an authorization policy of the app, Vetoable's default, or a fixed number of this version."},
+          "protects": {"type": "boolean", "description": "Changing it could let something be applied with less approval or be seen more widely. It is changed in the app's code or configuration."},
+          "values": {"type": ["array", "null"], "items": {"type": "string"}, "description": "The entries of a list, at most 20; null when the value is not a list."},
+          "more": {"type": "integer", "format": "int32", "description": "How many entries of the list were left out of values (\"and 7 more\"); 0 otherwise."}
+        }
+      },
+      "MetaCan": {
+        "type": "object",
+        "description": "Rights beyond the changes themselves, so a window shows its tabs (the server checks again on every request).",
+        "required": ["readAudit", "viewAgentRuns", "administer", "viewReviewRecord", "viewSettings", "rights"],
+        "properties": {"rights": {"type": "object", "additionalProperties": {"type": "boolean"}, "description": "The named rights (ADR 0026): trial.create and those installed packages declare, each true or false for this person; false until the host says who."}, "readAudit": {"type": "boolean"}, "viewAgentRuns": {"type": "boolean"}, "administer": {"type": "boolean"}, "viewReviewRecord": {"type": "boolean", "description": "May see how the assistant is doing (GET /review-record)."}, "viewSettings": {"type": "boolean", "description": "May see every setting in force (GET /settings, ADR 0030)."}}
+      },
+      "AuditEntryView": {
+        "type": "object",
+        "description": "One audit entry: hash = SHA-256 of prevHash, seq and the content (payloadJson exactly as stored), taken by the rule of hashVersion (ADR 0029 §4). A client can recompute the hash only when masked is false; for a masked entry it will not match - trust the server's /audit/verify for it (ADR 0016 §16).",
+        "required": ["seq", "changeSetId", "event", "actor", "actorName", "actorAgent", "sentence", "package", "atUtc", "payloadJson", "prevHash", "hash", "hashVersion", "masked"],
+        "properties": {
+          "package": {"type": ["string", "null"], "description": "For an entry a package wrote: the package's name (its id when it is not installed), shown beside the entry so a reader sees who wrote its words; null for core events."},
+          "sentence": {"type": ["string", "null"], "description": "An entry a package wrote (its event is \"<package>.<Name>\": no change set decision, no version) in people's words, from the package; null for core events and when the package is not installed (then show the event name). changeSetId is then the subject the package named."},
+          "seq": {"type": "integer", "format": "int64"},
+          "changeSetId": {"type": "string", "format": "uuid"},
+          "event": {"type": "string", "description": "Proposed, ApprovalAdded, Approved, Rejected, Withdrawn, Applied, Expired, Stale, Failed, Reverted, Reinstated, ApplyRetryScheduled."},
+          "actor": {"type": "string", "description": "As the audit names them: \"priya\", \"sam via agent:assistant\", \"vetoable:system\". Part of the hash."},
+          "actorName": {"type": "string", "description": "The person by name (\"Sam Ortiz\"), from the same chain as authorName (IVetoablePeople, the name claim, else the id); \"Vetoable\" for the system. Not part of the hash (ADR 0016 §18)."},
+          "actorAgent": {"type": ["string", "null"], "description": "The agent that acted for them, by display name (\"Northwind Assistant\"); null when the person acted alone."},
+          "atUtc": {"type": "string", "format": "date-time"},
+          "payloadJson": {"type": "string", "description": "As stored for an auditor; for anyone else sensitive values in it are masked as *** and hash stays the stored entry's (ADR 0016 §16)."},
+          "masked": {"type": "boolean", "description": "True when the safety net replaced anything in payloadJson: the hash is the stored entry's and cannot be recomputed from this entry; /audit/verify checks it. False: payloadJson is exactly as stored."},
+          "prevHash": {"type": "string"},
+          "hash": {"type": "string"},
+          "hashVersion": {"type": "integer", "format": "int32", "enum": [1, 2], "description": "The version of the rule the hash was taken by. 2: SHA-256 of the canonical array [\"vetoable-audit-2\", prevHash, seq, changeSetId, event, actor, atUtc, payloadJson] (ADR 0029 §4). 1: entries written before it, the fields joined with |. An entry is always checked by the rule it states; in one chain the version never goes down."}
+        }
+      }
+    },
+    "headers": {"ETag": {"description": "\"v{version}\" of the change in the body.", "required": true, "schema": {"type": "string"}}}
+  }
+}

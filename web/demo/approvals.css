@@ -1,0 +1,16 @@
+/* The host's own look: the windows inherit its font and size. No inline style, so the page runs under a strict CSP. */
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #1f2328;
+  background: #ffffff;
+}
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+}

@@ -1,0 +1,68 @@
+version: 2
+# Until v0.1 ships, only minor and patch updates arrive by themselves. A major version (TypeScript 7, actions/checkout v7...)
+# is taken on purpose, in its own PR, after reading its notes (e.g. TypeScript 7 conflicts with openapi-typescript 7.13).
+updates:
+  # The packages we ship: src/Directory.Packages.props holds the LOWEST versions we need (ADR 0019 §3), so Dependabot must not
+  # raise them. It still keeps the build-time tool (Microsoft.Sbom.Targets) current.
+  # Because of the ignore list, Dependabot opens no security PRs for those lower-bound packages either: a CVE in one of them
+  # is handled by hand (raise the minimum on purpose and say so in the README's minimum versions).
+  - package-ecosystem: nuget
+    directory: /src
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: Microsoft.EntityFrameworkCore.Relational
+      - dependency-name: Microsoft.Extensions.*
+      - dependency-name: ModelContextProtocol*
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+    groups:
+      src-build-tools:
+        patterns: ["*"]
+
+  # Tests and samples may follow the newest versions, except the lower-bound packages above: tests and samples reference
+  # the src projects, so a bump here also rewrote src/Directory.Packages.props (PR #114). Keep this list equal to the /src
+  # ignore list above. The newest Microsoft.Extensions.AI is still tested on every PR and weekly by the newest-microsoft job;
+  # test references written as 10.* float by themselves, and exact pins of these packages are raised by hand.
+  - package-ecosystem: nuget
+    directories:
+      - /tests/*
+      - /samples/*
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.EntityFrameworkCore.Relational
+      - dependency-name: Microsoft.Extensions.*
+      - dependency-name: ModelContextProtocol*
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+    groups:
+      dotnet-tests-and-samples:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories:
+      - /web
+      - /samples/Vetoable.Sandbox/web
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # Third-party actions are pinned by commit SHA; Dependabot moves the SHA and the version comment together.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/runner-env
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]

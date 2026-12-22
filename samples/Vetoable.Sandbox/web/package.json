@@ -1,0 +1,39 @@
+{
+  "name": "vetoable-sandbox-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Vetoable public sandbox: React SPA over the sandbox HTTP API and one SSE stream.",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK=1 vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:mock": "tsc -p tsconfig.json --noEmit && VITE_MOCK=1 VITE_ALLOW_MOCK=1 vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "scan": "node scripts/scan-forbidden.mjs",
+    "e2e:live": "E2E_LIVE=1 playwright test",
+    "dev:live": "VITE_PROXY_TARGET=http://localhost:5080 vite",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "lit": "^3.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.2.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

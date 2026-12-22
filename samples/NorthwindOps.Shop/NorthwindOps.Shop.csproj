@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The shop both demos run: the dev sample (NorthwindOps) and the public sandbox (Vetoable.Sandbox). Plain EF Core and the
+       shop's own services; Vetoable comes in through one line in ShopRegistration.cs and the rules in vetoable.json. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>NorthwindOps</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Vetoable.Agent\Vetoable.Agent.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copied next to every app that references the shop: AddVetoable reads it from the app's folder. -->
+    <None Update="vetoable.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

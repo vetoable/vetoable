@@ -1,0 +1,355 @@
+internals-visible-to Vetoable.Agent
+internals-visible-to Vetoable.AspNetCore
+internals-visible-to Vetoable.AspNetCore.Tests
+internals-visible-to Vetoable.Core.Tests
+internals-visible-to Vetoable.EntityFrameworkCore
+internals-visible-to Vetoable.EntityFrameworkCore.Tests
+internals-visible-to Vetoable.Matrix.Tests
+sealed class Vetoable.ActionRegistry : Vetoable.IActionCatalog
+    .ctor(System.Collections.Generic.IEnumerable<System.Type> serviceTypes, Vetoable.VetoableJson? json = default, System.Collections.Generic.IEnumerable<System.ValueTuple<System.Type, string>>? packageServices = default)
+    System.Collections.Generic.IEnumerable<System.ValueTuple<System.Type, string>> References(Vetoable.ActionCall call)
+    System.Collections.Generic.IReadOnlyCollection<Vetoable.ActionRegistry.RegisteredAction> Actions { get; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.ActionListing> List()
+    System.Threading.Tasks.Task InvokeAsync(System.IServiceProvider services, Vetoable.ActionCall call, System.Threading.CancellationToken ct)
+    Vetoable.ActionCall Call(string actionName, object arguments)
+    Vetoable.ActionCall CallJson(string actionName, string argumentsJson)
+    Vetoable.ActionDefinition? Find(string actionName)
+    bool IsPackageAction(string actionName)
+    int? ApprovalsOf(string actionName)
+    string? CurrentSignatureHash(string actionName)
+    string? ResourceOf(Vetoable.ActionCall call)
+    string? UndoOf(string actionName)
+sealed class Vetoable.ActionRegistry.RegisteredAction : System.IEquatable<Vetoable.ActionRegistry.RegisteredAction>
+    .ctor(string Name, System.Type ServiceType, System.Reflection.MethodInfo Method, string SignatureHash, Vetoable.AgentActionAttribute Attribute, string? PackageId = default, string? Right = default, string? ResourceArgument = default)
+    System.Reflection.MethodInfo Method { get; init; }
+    System.Type ServiceType { get; init; }
+    Vetoable.AgentActionAttribute Attribute { get; init; }
+    string Name { get; init; }
+    string SignatureHash { get; init; }
+    string? PackageId { get; init; }
+    string? ResourceArgument { get; init; }
+    string? Right { get; init; }
+sealed class Vetoable.AgentChangeSet : System.IEquatable<Vetoable.AgentChangeSet>
+    .ctor(System.Guid ChangeSetId, string Status, int RequiredApprovals, int Approvals, string? Reason, Vetoable.AgentDiff Diff, string? Note)
+    System.Guid ChangeSetId { get; init; }
+    Vetoable.AgentDiff Diff { get; init; }
+    int Approvals { get; init; }
+    int RequiredApprovals { get; init; }
+    string Status { get; init; }
+    string? Note { get; init; }
+    string? Reason { get; init; }
+sealed class Vetoable.AgentDiff : System.IEquatable<Vetoable.AgentDiff>
+    .ctor(System.Collections.Generic.IReadOnlyList<Vetoable.EntityChange> Changes, bool HasChangesYouCannotSee, System.Collections.Generic.IReadOnlyList<string> EffectKinds)
+    System.Collections.Generic.IReadOnlyList<Vetoable.EntityChange> Changes { get; init; }
+    System.Collections.Generic.IReadOnlyList<string> EffectKinds { get; init; }
+    bool HasChangesYouCannotSee { get; init; }
+sealed class Vetoable.AgentView
+    .ctor(Vetoable.SemanticModel model, Vetoable.PermissionGate gate, Vetoable.Principal principal, bool showRejectReasons = false, Vetoable.IRowScopeCheck? rows = default)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyDictionary<string, object?>>> RowsAsync(string entity, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyDictionary<string, object?>> rows, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.AgentChangeSet> ChangeSetAsync(Vetoable.ChangeSet cs, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.AgentDiff> DiffAsync(Vetoable.Diff diff, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.SemanticEntity> CheckQueryAsync(Vetoable.QueryRequest request, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.SemanticEntity> EntityAsync(string name, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.SemanticModel> ModelAsync(System.Threading.CancellationToken ct)
+    Vetoable.Principal Principal { get; }
+    bool KeyIsSecret(string entity)
+    const string GenericError = "The action failed. People can see the details in the log."
+    const string RejectedByAPerson = "A person rejected it. Ask the user before proposing it again."
+    static string SafeError(System.Exception ex)
+static class Vetoable.AuditChain
+    const int Current = 2
+    const string Genesis = "0000000000000000000000000000000000000000000000000000000000000000"
+    static bool Knows(int version)
+    static long? FindBreak(System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry> entries)
+    static string Hash(int version, string prevHash, long seq, Vetoable.AuditDraft d)
+    static string Hash(string prevHash, long seq, Vetoable.AuditDraft d)
+    static string HashedText(int version, string prevHash, long seq, Vetoable.AuditDraft d)
+    static string? Check(Vetoable.AuditEntry e, string prev, int prevVersion)
+    static string? Verify(Vetoable.ChangeSet cs, System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry> entries)
+static class Vetoable.AuditElement
+    const string Action = "action"
+    const string AppliedDiff = "appliedDiff"
+    const string Approvals = "approvals"
+    const string Author = "author"
+    const string CreatedAt = "createdAt"
+    const string Diff = "diff"
+    const string Expiry = "expiry"
+    const string Fingerprint = "fingerprint"
+    const string Initiator = "initiator"
+    const string ModelHash = "modelHash"
+    const string Origin = "origin"
+    const string RequiredApprovals = "requiredApprovals"
+    const string RevertOf = "revertOf"
+    const string Status = "status"
+    const string StoredCopy = "storedCopy"
+sealed class Vetoable.AuditEntryState : System.IEquatable<Vetoable.AuditEntryState>
+    .ctor(long Seq, string State)
+    const string Broken = "broken"
+    const string Ok = "ok"
+    const string Unchecked = "unchecked"
+    long Seq { get; init; }
+    string State { get; init; }
+sealed class Vetoable.AuditProblem : System.IEquatable<Vetoable.AuditProblem>
+    .ctor(string Code, System.Guid ChangeSetId, long? Seq, string Text)
+    System.Guid ChangeSetId { get; init; }
+    const string EntriesMissing = "entries-missing"
+    const string EntryChanged = "entry-changed"
+    const string EntryWithoutChange = "entry-without-change"
+    const string SuggestionChanged = "suggestion-changed"
+    const string UnknownEvent = "unknown-event"
+    const string UnknownVersion = "unknown-version"
+    const string VersionWentBack = "version-went-back"
+    long? Seq { get; init; }
+    string Code { get; init; }
+    string Text { get; init; }
+    string? Element { get; init; }
+static class Vetoable.AuditVerifier
+    const int Page = 500
+    static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<long>> SettleAsync(Vetoable.IChangeSetStore store, long head, System.TimeSpan wait, System.Threading.CancellationToken ct)
+    static System.Threading.Tasks.Task<Vetoable.AuditVerifyResult> VerifyAllAsync(Vetoable.IChangeSetStore store, System.Threading.CancellationToken ct, long? upToSeq = default)
+    static System.Threading.Tasks.Task<Vetoable.AuditVerifyResult> VerifyAsync(Vetoable.IChangeSetStore store, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct)
+    static Vetoable.AuditVerifyResult Verify(Vetoable.ChangeSet cs, System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry> chain)
+sealed class Vetoable.AuditVerifyResult : System.IEquatable<Vetoable.AuditVerifyResult>
+    .ctor(bool Intact, long Checked, long? FirstBroken, System.Collections.Generic.IReadOnlyList<Vetoable.AuditProblem> Problems, System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntryState> Entries)
+    System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntryState> Entries { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.AuditProblem> Problems { get; init; }
+    bool Intact { get; init; }
+    long Checked { get; init; }
+    long? FirstBroken { get; init; }
+static class Vetoable.BuiltInActionNames
+    const string Revert = "vetoable.revert"
+    const string UpdateFields = "vetoable.update_fields"
+    static bool Contains(string actionName)
+sealed class Vetoable.ChangeSetService
+    .ctor(Vetoable.IChangeSetStore store, Vetoable.IDryRunner dryRunner, Vetoable.IApplier applier, Vetoable.IApprovalPolicy policy, Vetoable.IVetoableAuthorizer authorizer, Vetoable.IActionCatalog catalog, Vetoable.IVetoableClock clock, Vetoable.VetoableOptions? options = default, Vetoable.AgentProfiles? agentProfiles = default, Vetoable.SemanticModel? semanticModel = default, Vetoable.IRowScopeCheck? rowScopes = default, Vetoable.IRevertPlanner? revertPlanner = default, Vetoable.IPackageEntityMap? packageEntities = default)
+    System.Threading.Tasks.Task FailLateAsync(System.Guid id, string reason, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<Vetoable.EntityChange>> HiddenRowsAsync(Vetoable.Principal person, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ApplyAsync(System.Guid id, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ApplyAsync(System.Guid id, Vetoable.Principal by, System.Threading.CancellationToken ct = default, long? expectedVersion = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ApproveAsync(System.Guid id, Vetoable.Principal approver, string? reason = default, System.Threading.CancellationToken ct = default, long? expectedVersion = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ExpireAsync(System.Guid id, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ProposeAsync(Vetoable.ActionCall action, Vetoable.Principal author, Vetoable.InitiatorKind initiator, System.Threading.CancellationToken ct = default, System.Guid? revertOf = default, Vetoable.ProposeOptions? options = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> ProposeRevertAsync(System.Guid originalId, Vetoable.Principal by, System.Threading.CancellationToken ct = default, long? expectedVersion = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> RecordFailedAttemptAsync(System.Guid id, System.Exception ex, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> RejectAsync(System.Guid id, Vetoable.Principal approver, string reason, System.Threading.CancellationToken ct = default, long? expectedVersion = default)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet> WithdrawAsync(System.Guid id, Vetoable.Principal author, System.Threading.CancellationToken ct = default, long? expectedVersion = default)
+    System.Threading.Tasks.Task<Vetoable.Diff> PreviewAsync(Vetoable.ActionCall action, Vetoable.Principal author, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> MayApproveAsync(Vetoable.Principal approver, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> MayDecideAsync(Vetoable.Principal person, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> MaySeeAsync(Vetoable.Principal person, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> SeesEveryRowAsync(Vetoable.Principal person, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<string?> CannotApplyAsync(Vetoable.Principal by, Vetoable.ChangeSet cs, System.Threading.CancellationToken ct = default)
+    Vetoable.PermissionGate Permissions { get; }
+    Vetoable.VetoableOptions Options { get; }
+    const int MaxTakeBackDepth = 32
+    const int RecordAttempts = 4
+    static bool IsAuthor(Vetoable.Principal person, Vetoable.ChangeSet cs)
+    static readonly Vetoable.Principal SystemPrincipal
+    string? CannotTakeBack(Vetoable.ChangeSet original)
+sealed class Vetoable.ConcurrencyConflictException : Vetoable.VetoableException
+    .ctor(System.Guid id)
+sealed class Vetoable.DefaultApprovalPolicy : Vetoable.IApprovalPolicy
+    .ctor()
+    Vetoable.ApprovalRequirement For(Vetoable.ActionCall action, Vetoable.Diff diff)
+sealed class Vetoable.DefaultVetoableAuthorizer : Vetoable.IVetoableAuthorizer
+    .ctor(Microsoft.Extensions.Configuration.IConfiguration? configuration, Vetoable.VetoableHealth? health = default)
+    System.Collections.Generic.IReadOnlySet<string> Approvers { get; }
+    System.Threading.Tasks.Task<bool> CanAdministerAsync(Vetoable.Principal person, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanApproveAsync(Vetoable.Principal approver, Vetoable.ChangeSet changeSet, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanAsync(Vetoable.Principal person, string right, string? resource, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanProposeAsync(Vetoable.Principal principal, Vetoable.ActionCall action, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadAsync(Vetoable.Principal principal, string entity, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadAuditAsync(Vetoable.Principal person, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadSensitiveAsync(Vetoable.Principal person, string entity, string field, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanUseActionAsync(Vetoable.Principal principal, string actionName, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewAgentRunsAsync(Vetoable.Principal person, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewReviewRecordAsync(Vetoable.Principal person, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanViewSettingsAsync(Vetoable.Principal person, System.Threading.CancellationToken ct)
+static class Vetoable.DiffFingerprint
+    const int Current = 2
+    static bool Matches(Vetoable.Diff diff, string? fingerprint)
+    static int VersionOf(string? fingerprint)
+    static string Canonical(Vetoable.Diff diff)
+    static string Compute(Vetoable.Diff diff)
+    static string Compute(Vetoable.Diff diff, int version)
+    static string RecordCanonical(Vetoable.Diff diff)
+    static string RecordOf(Vetoable.Diff diff)
+sealed class Vetoable.EffectField : System.IEquatable<Vetoable.EffectField>
+    .ctor(string Entity, string Key, string Field)
+    string Entity { get; init; }
+    string Field { get; init; }
+    string Key { get; init; }
+static class Vetoable.EffectText
+    const string FieldPrefix = "{{field "
+    const string Masked = "***"
+    static System.Collections.Generic.IReadOnlyList<Vetoable.EffectField> Fields(string text)
+    static string FieldToken(string entity, string key, string field)
+    static string ForPeople(string description, Vetoable.Diff? diff = default)
+    static string ReplaceFields(string text, System.Func<Vetoable.EffectField, string> value)
+sealed class Vetoable.InMemoryChangeSetStore : Vetoable.IApplyClaims, Vetoable.IAuditChainHeads, Vetoable.IChangeSetStore, Vetoable.IInstructionIndex
+    .ctor()
+    System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSet> All()
+    System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> Events { get; }
+    System.Threading.Tasks.Task InsertAsync(Vetoable.ChangeSet changeSet, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task ReleaseApplyAsync(Vetoable.ChangeSet changeSet, System.DateTimeOffset untilUtc, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.AuditChainHead>> GetChainHeadsAsync(long afterLastSeq, int limit, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry>> GetAuditAsync(System.Guid changeSetId, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry>> GetAuditAsync(System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry>> GetAuditPageAsync(Vetoable.AuditPageQuery q, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.AuditPosition>> GetAuditAfterAsync(long afterSeq, int limit, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSet>> ListAsync(System.Collections.Generic.IReadOnlyCollection<Vetoable.ChangeSetStatus> statuses, int limit, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSet>> ListDueAsync(System.DateTimeOffset now, int limit, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSet>> ListPageAsync(Vetoable.ChangeSetPageQuery q, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent>> GetEventsAsync(System.Guid changeSetId, long afterVersion, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.DateTimeOffset?> GetApplyHeldUntilAsync(System.Guid id, System.DateTimeOffset nowUtc, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.AuditChainHead?> GetChainHeadAsync(System.Guid chainId, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.ChangeSet?> GetAsync(System.Guid id, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> TryClaimApplyAsync(System.Guid id, long version, System.DateTimeOffset nowUtc, System.DateTimeOffset untilUtc, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> TryInsertWithAsync(Vetoable.ChangeSet changeSet, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, Vetoable.ChangeSet other, long otherExpectedVersion, Vetoable.AuditDraft otherAudit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> otherEvents, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> TryUpdateAndClaimApplyAsync(Vetoable.ChangeSet next, long expectedVersion, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, System.DateTimeOffset untilUtc, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> TryUpdateAsync(Vetoable.ChangeSet next, long expectedVersion, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<long> GetAuditHeadAsync(System.Threading.CancellationToken ct)
+sealed class Vetoable.InMemoryQuestionStore : Vetoable.IQuestionStore
+    .ctor(Vetoable.InMemoryChangeSetStore changes)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<System.Guid, System.Collections.Generic.IReadOnlyDictionary<string, int>>> CountsAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid> changeSetIds, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vetoable.Question>> ListAsync(System.Guid changeSetId, int afterSeq, int limit, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<System.ValueTuple<Vetoable.Question, bool>> AskAsync(Vetoable.Question question, Vetoable.AuditDraft asked, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<Vetoable.Question?> GetAsync(System.Guid id, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> AnswerAsync(Vetoable.Question answered, Vetoable.AuditDraft audit, System.Threading.CancellationToken ct)
+sealed class Vetoable.InvalidTransitionException : Vetoable.VetoableException
+    .ctor(System.Guid id, Vetoable.ChangeSetStatus status, string transition)
+sealed class Vetoable.PermissionGate
+    .ctor(Vetoable.IVetoableAuthorizer host, Vetoable.AgentProfiles profiles)
+    System.Threading.Tasks.Task<bool> CanProposeAsync(Vetoable.Principal p, Vetoable.ActionCall action, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanReadAsync(Vetoable.Principal p, string entity, System.Threading.CancellationToken ct)
+    System.Threading.Tasks.Task<bool> CanUseActionAsync(Vetoable.Principal p, string actionName, System.Threading.CancellationToken ct)
+static class Vetoable.SemanticModelText
+    static Vetoable.SemanticModel Create(System.Collections.Generic.IEnumerable<Vetoable.SemanticEntity> entities, System.Collections.Generic.IEnumerable<Vetoable.SemanticAction> actions)
+    static string ToMarkdown(Vetoable.SemanticModel model)
+sealed class Vetoable.VersionMismatchException : Vetoable.VetoableException
+    .ctor(System.Guid id, long expected, long actual)
+    long Actual { get; }
+    long Expected { get; }
+sealed class Vetoable.VetoableAccessLists
+    .ctor(Microsoft.Extensions.Configuration.IConfiguration? configuration)
+    bool HasRight(Vetoable.Principal p, string right)
+    bool IsAdmin(Vetoable.Principal p)
+    bool IsAgentOperator(Vetoable.Principal p)
+    bool IsAuditor(Vetoable.Principal p)
+    bool IsReviewRecordViewer(Vetoable.Principal p)
+    bool IsSensitiveReader(Vetoable.Principal p)
+    bool IsSettingsViewer(Vetoable.Principal p)
+    const string AdminsKey = "Vetoable:Admins"
+    const string AgentOperatorsKey = "Vetoable:AgentOperators"
+    const string ApproversKey = "Vetoable:Approvers"
+    const string AuditorsKey = "Vetoable:Auditors"
+    const string ReviewRecordViewersKey = "Vetoable:ReviewRecordViewers"
+    const string RightsPrefix = "Vetoable:Rights:"
+    const string SensitiveReadersKey = "Vetoable:SensitiveReaders"
+    const string SettingsViewersKey = "Vetoable:SettingsViewers"
+    static System.Collections.Generic.HashSet<string> Read(Microsoft.Extensions.Configuration.IConfiguration? configuration, string key)
+    static bool IsPersonAlone(Vetoable.Principal p)
+sealed class Vetoable.VetoableBackgroundOptions
+    .ctor()
+    System.TimeSpan Interval { get; set; }
+    System.TimeSpan Lease { get; set; }
+    int Batch { get; set; }
+    int MaxAttempts { get; set; }
+sealed class Vetoable.VetoableConflictException : Vetoable.VetoableException
+    .ctor(string message)
+sealed class Vetoable.VetoableDefaults [EditorBrowsable(Never)]
+    .ctor(Vetoable.AgentProfile? profile, Microsoft.Extensions.DependencyInjection.ServiceDescriptor authorizer)
+    Vetoable.AgentProfile? ProfileIfDefaultAuthorizer(Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+class Vetoable.VetoableException : System.Exception
+    .ctor(string message)
+sealed class Vetoable.VetoableForbiddenException : Vetoable.VetoableException
+    .ctor(string message)
+sealed class Vetoable.VetoableHealth
+    .ctor()
+    System.Collections.Generic.IReadOnlyCollection<string> Advice { get; }
+    System.Collections.Generic.IReadOnlyCollection<string> Notes { get; }
+    System.Collections.Generic.IReadOnlyCollection<string> Warnings { get; }
+    bool Degraded { get; }
+    int CanaryRuns { get; }
+    void WarnOnce(string key, string message)
+sealed class Vetoable.VetoableJson
+    .ctor()
+    System.Collections.Generic.Dictionary<string, Vetoable.VetoableJson.JsonAction> Actions { get; init; }
+    System.Collections.Generic.Dictionary<string, Vetoable.VetoableJson.JsonAgent> Agents { get; init; }
+    System.Collections.Generic.Dictionary<string, Vetoable.VetoableJson.JsonEntity> Entities { get; init; }
+    System.Collections.Generic.List<string> HttpRead { get; init; }
+    Vetoable.VetoableJson.JsonEntity? Entity(string name)
+    Vetoable.VetoableJson.JsonField? Field(string entity, string field)
+    static Vetoable.VetoableJson Parse(string json)
+    static Vetoable.VetoableJson? Load(string path)
+    static string Write(Vetoable.VetoableJson json)
+    string? Schema { get; init; }
+sealed class Vetoable.VetoableJson.JsonAction
+    .ctor()
+    System.Collections.Generic.Dictionary<string, Vetoable.VetoableJson.JsonArgument> Arguments { get; init; }
+    Vetoable.ActionCategory? Category { get; init; }
+    int? RequiresApproval { get; init; }
+    string? Description { get; init; }
+    string? Label { get; init; }
+    string? Method { get; init; }
+    string? Undo { get; init; }
+sealed class Vetoable.VetoableJson.JsonAgent
+    .ctor()
+    System.Collections.Generic.List<string> Actions { get; init; }
+    System.Collections.Generic.List<string>? Entities { get; init; }
+    string? Name { get; init; }
+sealed class Vetoable.VetoableJson.JsonArgument
+    .ctor()
+    string? Currency { get; init; }
+    string? Type { get; init; }
+sealed class Vetoable.VetoableJson.JsonEntity
+    .ctor()
+    System.Collections.Generic.Dictionary<string, Vetoable.VetoableJson.JsonField> Fields { get; init; }
+    bool? Hidden { get; init; }
+    bool? ReadOnly { get; init; }
+    string? Description { get; init; }
+    string? DisplayField { get; init; }
+    string? EventType { get; init; }
+    string? Source { get; init; }
+sealed class Vetoable.VetoableJson.JsonField
+    .ctor()
+    System.Collections.Generic.List<string>? VolatileJson { get; init; }
+    bool? DirectEdit { get; init; }
+    bool? Hidden { get; init; }
+    bool? ReadOnly { get; init; }
+    bool? Sensitive { get; init; }
+    bool? Volatile { get; init; }
+    string? Currency { get; init; }
+    string? Description { get; init; }
+    string? Source { get; init; }
+    string? Stamped { get; init; }
+    string? Type { get; init; }
+sealed class Vetoable.VetoableNotFoundException : Vetoable.VetoableException
+    .ctor(string message)
+sealed class Vetoable.VetoableOptions : System.IEquatable<Vetoable.VetoableOptions>
+    .ctor()
+    System.TimeSpan ApplyLease { get; init; }
+    bool AllowSelfApprovalInDevelopment { get; init; }
+    bool AutoApplyOnFinalApproval { get; init; }
+    bool ShowRejectReasonsToAgents { get; init; }
+    bool UpgradeTables { get; init; }
+    const string Development = "Development"
+    int MaxApplyAttempts { get; init; }
+    static System.TimeSpan ShortestApplyLease { get; }
+    string EffectiveEnvironment { get; }
+    string? ApplyLeaseRefusal { get; }
+    string? Currency { get; init; }
+    string? EnvironmentName { get; init; }
+    string? SelfApprovalRefusal { get; }
+sealed class Vetoable.VetoablePeopleOnlyException : Vetoable.VetoableException
+    .ctor(string message)
+sealed class Vetoable.VetoablePreconditionFailedException : Vetoable.VetoableException
+    .ctor(string message)
+sealed class Vetoable.VetoableSystemClock : Vetoable.IVetoableClock
+    .ctor()
+    System.DateTimeOffset UtcNow { get; }
+sealed class Vetoable.VetoableTransientException : Vetoable.VetoableException
+    .ctor(string message, System.Exception inner)
+    System.Exception Failure { get; }
+sealed class Vetoable.WrittenByNewerVersionException : Vetoable.VetoableException
+    .ctor(System.Guid id)

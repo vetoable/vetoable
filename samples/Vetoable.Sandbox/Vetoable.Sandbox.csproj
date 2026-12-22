@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The public sandbox host (design T11.4): every visitor gets their own copy of the shop (a "cell"), the SPA in wwwroot talks
+       to /sandbox/* and to the library's own /vetoable/changesets endpoints. Not a NuGet package. -->
+  <PropertyGroup>
+    <!-- web/ is the React SPA, built by node (Dockerfile stage "web") into wwwroot; MSBuild must not pick up its files. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);web/**</DefaultItemExcludes>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Vetoable.Sandbox</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.*" />
+    <ProjectReference Include="..\NorthwindOps.Shop\NorthwindOps.Shop.csproj" />
+    <ProjectReference Include="..\..\src\Vetoable.AspNetCore\Vetoable.AspNetCore.csproj" />
+  </ItemGroup>
+
+  <!-- The code panel's fragments (Snippets/Snippets.targets): cut from these files at build time; a missing marker fails the build. -->
+  <PropertyGroup>
+    <SandboxRepoRoot>$(MSBuildThisFileDirectory)..\..\</SandboxRepoRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <SandboxSnippet Include="..\NorthwindOps.Shop\ShopRegistration.cs" Name="setup" Title="Program.cs — the app as it was, plus one line"
+                    Highlights="vetoable=services.AddVetoable&lt;OpsContext&gt;();agent=services.AddSingleton&lt;IChatClient, DemoChatClient&gt;" />
+    <SandboxSnippet Include="..\NorthwindOps.Shop\Services.cs" Name="code" Title="RefundService.cs — your code, unchanged"
+                    Highlights="proposed=public async Task IssueRefund;refused=throw new BusinessRuleException($&quot;Order {orderId} was;applied=outbox.Enqueue" />
+    <SandboxSnippet Include="..\NorthwindOps.Shop\vetoable.json" Name="rules" Title="vetoable.json — the rules, outside your classes"
+                    Highlights="rule=&quot;refunds.issue&quot;" />
+    <SandboxSnippet Include="..\NorthwindOps.Shop\vetoable.json" Name="masking" Title="vetoable.json — what nobody's agent may see"
+                    Highlights="email=&quot;Email&quot;: { &quot;sensitive&quot;: true }" />
+    <SandboxSnippet Include="..\NorthwindOps.Shop\RefundApprovalPolicy.cs" Name="policy" Title="RefundApprovalPolicy.cs — the shop's own approval rule"
+                    Highlights="rule=amount &gt; OneApprovalUpTo ? 2 : 1" />
+  </ItemGroup>
+  <Import Project="Snippets\Snippets.targets" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vetoable.Sandbox.Tests" />
+  </ItemGroup>
+
+</Project>

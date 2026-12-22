@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Vetoable.Mcp\Vetoable.Mcp.csproj" />
+    <ProjectReference Include="..\Vetoable.Agent\Vetoable.Agent.csproj" />
+    <!-- Said here, not got through Vetoable.Agent: the endpoints read the EF Core adapter's own types (ADR 0031 says which). -->
+    <ProjectReference Include="..\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vetoable.AspNetCore.Tests" />
+    <!-- The windows' bundle (web/ build, kept in step by a test): MapVetoableUi serves it (ADR 0016 §17). -->
+    <EmbeddedResource Include="ui\vetoable-elements.js" LogicalName="Vetoable.AspNetCore.ui.vetoable-elements.js" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <Description>The Vetoable HTTP API, the people's console (MapVetoableConsole), the embeddable windows bundle and ASP.NET Core authorization.</Description>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <Compile Include="..\Vetoable.Cli\UpgradeVariable.cs" Link="UpgradeVariable.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vetoable.Core\Vetoable.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <Description>Vetoable for EF Core and .NET: an agent or a person proposes a change, it runs as a dry run in a transaction, people approve the business diff, and exactly what was approved is applied. Audit and undo included. Includes analyzers VET010 and VET011.</Description>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vetoable.EntityFrameworkCore.Tests" />
+    <InternalsVisibleTo Include="Vetoable.AspNetCore" />
+    <InternalsVisibleTo Include="Vetoable.Cli.Tests" />
+    <InternalsVisibleTo Include="Vetoable.Mcp.Tests" />
+    <InternalsVisibleTo Include="Vetoable.Matrix.Tests" />
+    <InternalsVisibleTo Include="Vetoable.AspNetCore.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- VET010 ships with the package (ADR 0018 §8): an app that references Vetoable.EntityFrameworkCore gets the analyzer. -->
+    <ProjectReference Include="..\Vetoable.Analyzers\Vetoable.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Vetoable.Analyzers\bin\$(Configuration)\netstandard2.0\Vetoable.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+</Project>

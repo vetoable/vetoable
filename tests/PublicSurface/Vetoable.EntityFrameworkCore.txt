@@ -1,0 +1,176 @@
+internals-visible-to Vetoable.AspNetCore
+internals-visible-to Vetoable.AspNetCore.Tests
+internals-visible-to Vetoable.Cli.Tests
+internals-visible-to Vetoable.EntityFrameworkCore.Tests
+internals-visible-to Vetoable.Matrix.Tests
+internals-visible-to Vetoable.Mcp.Tests
+static class Microsoft.Extensions.DependencyInjection.VetoablePackageServiceCollectionExtensions
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoablePackage(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, Vetoable.IVetoablePackage package)
+static class Microsoft.Extensions.DependencyInjection.VetoableServiceCollectionExtensions
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoable<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Vetoable.EntityFrameworkCore.VetoableBuilder>? configure = default) where TContext : Microsoft.EntityFrameworkCore.DbContext
+sealed class Vetoable.EntityFrameworkCore.ActionFailedException : Vetoable.VetoableException
+    .ctor(string action, System.Exception inner)
+    System.Exception InnerException { get; }
+sealed class Vetoable.EntityFrameworkCore.AuditHeadRow
+    .ctor()
+    System.Guid ChainId { get; set; }
+    long Entries { get; set; }
+    long LastSeq { get; set; }
+sealed class Vetoable.EntityFrameworkCore.AuditRow
+    .ctor()
+    System.DateTimeOffset AtUtc { get; set; }
+    System.Guid ChangeSetId { get; set; }
+    int HashVersion { get; set; }
+    long AtTicks { get; set; }
+    long Seq { get; set; }
+    string ActorId { get; set; }
+    string Event { get; set; }
+    string Hash { get; set; }
+    string PayloadJson { get; set; }
+    string PrevHash { get; set; }
+sealed class Vetoable.EntityFrameworkCore.ChangeSetInstructionRow
+    .ctor()
+    System.Guid ChangeSetId { get; set; }
+    int Version { get; set; }
+    string InstructionId { get; set; }
+    string Source { get; set; }
+sealed class Vetoable.EntityFrameworkCore.ChangeSetRecordRow
+    .ctor()
+    System.Guid ChangeSetId { get; set; }
+    long Id { get; set; }
+    string Entity { get; set; }
+    string Key { get; set; }
+sealed class Vetoable.EntityFrameworkCore.ChangeSetRow
+    .ctor()
+    System.Guid Id { get; set; }
+    bool IsTrial { get; set; }
+    long CreatedAtTicks { get; set; }
+    long ExpiresAtTicks { get; set; }
+    long Version { get; set; }
+    long? ApplyDueAtTicks { get; set; }
+    string ActionName { get; set; }
+    string AuthorId { get; set; }
+    string AuthorKind { get; set; }
+    string Json { get; set; }
+    string Status { get; set; }
+    string? AgentId { get; set; }
+enum Vetoable.EntityFrameworkCore.ExecutionMode
+    Apply = 2
+    DryRun = 1
+    Normal = 0
+interface Vetoable.EntityFrameworkCore.IVetoableAuditLog
+    System.Threading.Tasks.Task AppendAsync(Microsoft.EntityFrameworkCore.DbContext context, Vetoable.PackageAuditDraft entry, System.Threading.CancellationToken ct = default)
+interface Vetoable.EntityFrameworkCore.IVetoableDb
+    Microsoft.EntityFrameworkCore.DbContext Context { get; }
+interface Vetoable.EntityFrameworkCore.IVetoablePackageSchema : Vetoable.IVetoablePackage
+    System.Collections.Generic.IReadOnlyList<Vetoable.EntityFrameworkCore.PackageStep> Steps { get; }
+    int SchemaVersion { get; }
+    void Map(Microsoft.EntityFrameworkCore.ModelBuilder builder)
+sealed class Vetoable.EntityFrameworkCore.OutboxRow
+    .ctor()
+    System.DateTimeOffset? ClaimedUntilUtc { get; set; }
+    System.DateTimeOffset? DispatchedAtUtc { get; set; }
+    System.DateTimeOffset? NextAttemptAtUtc { get; set; }
+    System.Guid ChangeSetId { get; set; }
+    const int MaxEffects = 10000
+    const long PositionsPerVersion = 1000000
+    const string EventKind = "event"
+    int Attempts { get; set; }
+    long Position { get; set; }
+    long Version { get; set; }
+    string Description { get; set; }
+    string Id { get; set; }
+    string Kind { get; set; }
+    string PayloadJson { get; set; }
+    string State { get; set; }
+    string? LastError { get; set; }
+static class Vetoable.EntityFrameworkCore.OutboxState
+    const string Done = "Done"
+    const string Pending = "Pending"
+    const string Poison = "Poison"
+sealed class Vetoable.EntityFrameworkCore.PackageRow
+    .ctor()
+    const int MaxId = 32
+    int Version { get; set; }
+    string Id { get; set; }
+sealed class Vetoable.EntityFrameworkCore.PackageSql
+    Vetoable.EntityFrameworkCore.PackageSqlProvider Provider { get; }
+    string AddColumn { get; }
+    string Guid { get; }
+    string Int { get; }
+    string Name(string identifier)
+    string Table(System.Type row)
+    string Text(int length)
+enum Vetoable.EntityFrameworkCore.PackageSqlProvider
+    Postgres = 1
+    SqlServer = 2
+    Sqlite = 0
+sealed class Vetoable.EntityFrameworkCore.PackageStep : System.IEquatable<Vetoable.EntityFrameworkCore.PackageStep>
+    .ctor(int From, System.Func<Vetoable.EntityFrameworkCore.PackageSql, System.Collections.Generic.IReadOnlyList<string>> Statements)
+    System.Func<Vetoable.EntityFrameworkCore.PackageSql, System.Collections.Generic.IReadOnlyList<string>> Statements { get; init; }
+    int From { get; init; }
+    int To { get; }
+sealed class Vetoable.EntityFrameworkCore.QuestionRow
+    .ctor()
+    System.Guid ChangeSetId { get; set; }
+    System.Guid Id { get; set; }
+    const int MaxText = 1000
+    int Seq { get; set; }
+    long AskedAtTicks { get; set; }
+    string AskedBy { get; set; }
+    string StatusAtAsk { get; set; }
+    string Text { get; set; }
+    string? AnswerError { get; set; }
+    string? AnswerJson { get; set; }
+    string? AnswerText { get; set; }
+    string? Model { get; set; }
+static class Vetoable.EntityFrameworkCore.VetoableBackgroundExtensions
+    static Microsoft.Extensions.DependencyInjection.IServiceCollection AddVetoableBackground<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection services, System.Action<Vetoable.VetoableBackgroundOptions>? configure = default) where TContext : Microsoft.EntityFrameworkCore.DbContext
+sealed class Vetoable.EntityFrameworkCore.VetoableBuilder
+    .ctor()
+    Vetoable.AgentProfiles AgentProfiles { get; }
+    Vetoable.EntityFrameworkCore.VetoableBuilder AcceptWeakGuard()
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddActions<TService>() where TService : class
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddAgentProfile(string agentId, System.Collections.Generic.IEnumerable<string> actions, System.Collections.Generic.IEnumerable<string>? entities = default, string? name = default)
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddPackageActions<TService>(string packageId) where TService : class
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddRowScope(string entity, System.Func<Vetoable.Principal, System.Linq.Expressions.Expression<System.Func<System.Collections.Generic.Dictionary<string, object>, bool>>> scope)
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddRowScope<T>(System.Func<Vetoable.Principal, System.Linq.Expressions.Expression<System.Func<T, bool>>> scope)
+    Vetoable.EntityFrameworkCore.VetoableBuilder AddRowScope<TChild, TParent>(System.Linq.Expressions.Expression<System.Func<TChild, TParent?>> via) where TParent : class
+    Vetoable.EntityFrameworkCore.VetoableBuilder AllRows(string entity)
+    Vetoable.EntityFrameworkCore.VetoableBuilder AllRows<T>()
+    Vetoable.EntityFrameworkCore.VetoableBuilder AllowHttpRead(params string[] hosts)
+    Vetoable.EntityFrameworkCore.VetoableBuilder MarkTriggerSafe(string table, params string[] writes)
+    Vetoable.EntityFrameworkCore.VetoableBuilder RequireRowScope()
+    Vetoable.EntityFrameworkCore.VetoableBuilder UseJsonFile(string path)
+    Vetoable.VetoableJson? Json { get; set; }
+    Vetoable.VetoableOptions Options { get; set; }
+sealed class Vetoable.EntityFrameworkCore.VetoableDispatcher<TContext> : Microsoft.Extensions.Hosting.BackgroundService where TContext : Microsoft.EntityFrameworkCore.DbContext
+    .ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, Vetoable.IVetoableClock clock, Vetoable.VetoableBackgroundOptions options)
+    System.Threading.Tasks.Task<int> DispatchOnceAsync(System.Threading.CancellationToken ct)
+    protected override System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken stoppingToken)
+sealed class Vetoable.EntityFrameworkCore.VetoableExecutionContext : Vetoable.IVetoableOutbox
+    .ctor(System.Func<Microsoft.EntityFrameworkCore.DbContext>? appContext = default)
+    System.Collections.Generic.IReadOnlyList<string> ApprovedBy { get; }
+    System.Collections.Generic.List<System.ValueTuple<string, string, string>> Effects { get; }
+    System.Guid? ChangeSetId { get; }
+    Vetoable.EntityFrameworkCore.ExecutionMode Mode { get; }
+    Vetoable.Principal? ActingAs { get; }
+    string Field(object row, string field)
+    string Ref(object row)
+    void Enqueue(string kind, string description, string payloadJson = "{}")
+static class Vetoable.EntityFrameworkCore.VetoableModelBuilderExtensions
+    const string InternalAnnotation = "Vetoable:Internal"
+    const string Schema = "vetoable"
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddVetoable(this Microsoft.EntityFrameworkCore.ModelBuilder b)
+sealed class Vetoable.EntityFrameworkCore.VetoableModelCustomizer : Microsoft.EntityFrameworkCore.Infrastructure.RelationalModelCustomizer
+    .ctor(Microsoft.EntityFrameworkCore.Infrastructure.ModelCustomizerDependencies dependencies)
+    override void Customize(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, Microsoft.EntityFrameworkCore.DbContext context)
+sealed class Vetoable.EntityFrameworkCore.VetoableSchemaRow
+    .ctor()
+    const int Current = 8
+    int Id { get; set; }
+    int Version { get; set; }
+sealed class Vetoable.EntityFrameworkCore.VetoableSweeper : Microsoft.Extensions.Hosting.BackgroundService
+    .ctor(Vetoable.ChangeSetService vetoable, Vetoable.IChangeSetStore store, Vetoable.IVetoableClock clock, Vetoable.VetoableBackgroundOptions options)
+    System.Threading.Tasks.Task<int> SweepOnceAsync(System.Threading.CancellationToken ct)
+    protected override System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken stoppingToken)

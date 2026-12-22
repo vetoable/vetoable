@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vetoable.dev/schema/vetoable.schema.json",
+  "title": "vetoable.json",
+  "description": "Everything Vetoable needs to know about your app, outside your classes. Reference: docs/reference/vetoable-json.md",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "description": "Lets your editor find this schema. Vetoable ignores it." },
+    "entities": {
+      "type": "object",
+      "description": "Your EF Core entity types, by class name: what agents may see of them and what they mean.",
+      "additionalProperties": { "$ref": "#/$defs/entity" }
+    },
+    "actions": {
+      "type": "object",
+      "description": "Methods of your app that agents may propose, by action name (for example \"refunds.issue\").",
+      "additionalProperties": { "$ref": "#/$defs/action" }
+    },
+    "agents": {
+      "type": "object",
+      "description": "Agent profiles, by agent id (for example \"agent:assistant\"): the most an agent may do. Declaring any profile switches off the default profile.",
+      "additionalProperties": { "$ref": "#/$defs/agent" }
+    },
+    "httpRead": {
+      "type": "array",
+      "description": "Hosts an action may read from over HTTP during a dry run. Writes to other systems are never made from a dry run.",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9.-]+$" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string", "description": "What this is, in plain words, for agents and people." },
+        "hidden": { "type": "boolean", "description": "Agents never see this entity at all. false shows an event-log or outbox table that Vetoable hid by itself." },
+        "readOnly": { "type": "boolean", "description": "Read-only for agents: an agent's suggestion that would create, change or delete one of its rows is refused, whatever action it runs. A person's own suggestion is not affected." },
+        "displayField": { "type": "string", "minLength": 1, "description": "The string field that names a record for people (\"Name\"). Without it: DisplayName, Name or Title, else label and key." },
+        "eventType": { "type": "string", "minLength": 1, "description": "In an event-log or outbox table: the field that holds the event's type; a row the change inserts reads \"Will notify: <type>\" (ADR 0021)." },
+        "fields": {
+          "type": "object",
+          "description": "Properties of the entity, by property name.",
+          "additionalProperties": { "$ref": "#/$defs/field" }
+        },
+        "source": { "type": "string", "description": "Where a suggestion came from (written by vetoable init). Ignored by Vetoable." }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string", "description": "What the value means, in plain words." },
+        "hidden": { "type": "boolean", "description": "Agents never see this field." },
+        "sensitive": { "type": "boolean", "description": "Agents see the field name, but its value is always masked as *** and cannot be used to filter or sort." },
+        "readOnly": { "type": "boolean", "description": "Agents may read it; it is never a direct edit. An action of the app that writes it is not stopped." },
+        "type": { "enum": ["money"], "description": "money: an amount; people see it in the field's currency (or the app's), not as a bare number." },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code of a money field (\"USD\"); without it, the app's currency (VetoableOptions.Currency)." },
+        "directEdit": { "type": "boolean", "description": "vetoable.update_fields may change this field (agents and people). Off by default; without any such field the action does not exist." },
+        "volatile": { "type": "boolean", "description": "A value new on every run (a Guid, a date, a transaction id) on rows a change inserts: shown as (set when applied) and left out of the fingerprint (ADR 0021). Guid and date/time fields, or a string field named ...TransactionId." },
+        "stamped": { "enum": ["time", "person", "token"], "description": "The app or its framework writes this field on every save (LastModified, LastModifiedBy, ConcurrencyStamp, a constructor's DateTime.Now): people see (set when applied) and it is left out of the fingerprint; Vetoable checks the value is a time, a person or a token as declared (ADR 0028). Also on inserted rows. Never a key, a foreign key, money or a directEdit field." },
+        "volatileJson": { "type": "array", "items": { "type": "string", "pattern": "^\\$(\\.[A-Za-z_][A-Za-z0-9_]*)+$" }, "uniqueItems": true, "description": "In a JSON string field of an inserted row: the paths whose values are new on every run ($.Id, $.CreationDate); the rest of the payload stays fingerprinted (ADR 0021)." },
+        "source": { "type": "string", "description": "Where a suggestion came from (written by vetoable init). Ignored by Vetoable." }
+      }
+    },
+    "argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["money"], "description": "money: an amount; the change's title shows it in the currency." },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217 code; without it, the app's currency." }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.]*\\.[A-Za-z_][A-Za-z0-9_]*$", "description": "A public method of your app: \"Namespace.Type.Method\". It runs in every dry run, so it must write only through your DbContext and send only through IVetoableOutbox." },
+        "description": { "type": "string", "description": "What the action does, for agents and for approvers." },
+        "label": { "type": "string", "description": "The action in people's words, short (\"Refund\"): the title of its changes for approvers. Without it, the description." },
+        "arguments": {
+          "type": "object",
+          "description": "Facts about the method's parameters, by parameter name.",
+          "additionalProperties": { "$ref": "#/$defs/argument" }
+        },
+        "requiresApproval": { "type": "integer", "minimum": 1, "description": "How many people must approve. The strictest of this, the approval policy and 1 applies." },
+        "undo": { "type": "string", "description": "Name of another action that takes this one back (for effects a database undo cannot reverse, such as a sent email)." },
+        "category": { "enum": ["Ordinary", "Money", "DecisionAboutPerson"], "description": "Money and DecisionAboutPerson need two approvals by default." }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actions"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The agent's name for people (\"Northwind Assistant\"): approvers read it on every change it asks for. Without it, a name is made from the id." },
+        "actions": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Actions this agent may propose. Built-in: \"vetoable.update_fields\" (field edits, only when a field has directEdit), \"vetoable.revert\" (undo)." },
+        "entities": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Entities this agent may see. Leave it out to allow every entity the user may read." }
+      }
+    }
+  }
+}

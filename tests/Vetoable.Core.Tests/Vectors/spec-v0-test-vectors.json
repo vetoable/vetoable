@@ -1,0 +1,232 @@
+{
+  "$comment": "Known-answer vectors for sections 6.3 (fingerprint) and 7 (audit chain). They were computed from the specification text by a script and then confirmed by running the reference implementation's own code (its fingerprint and audit-chain functions) on the same inputs.",
+  "fingerprint": [
+    {
+      "name": "one modified field, no effects",
+      "diff": {
+        "changes": [
+          {
+            "entity": "CatalogItem",
+            "key": "99",
+            "kind": "Modified",
+            "displayName": "Adventurer GPS Watch",
+            "fields": [
+              {
+                "field": "Price",
+                "before": "199.99",
+                "after": "189.99"
+              }
+            ]
+          }
+        ],
+        "effects": [],
+        "replay": []
+      },
+      "canonical": "{\"c\":[{\"e\":\"CatalogItem\",\"k\":\"99\",\"t\":\"Modified\",\"f\":[[\"Price\",\"199.99\",\"189.99\",null]]}],\"x\":[]}",
+      "sha256": "5c6dfd558461369a0323a6d9d0bf77d9efc48885d743f669122605b43c8e45ff"
+    },
+    {
+      "name": "generated keys, a reference, an effect",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Refund",
+            "key": "+1",
+            "kind": "Added",
+            "displayName": null,
+            "fields": [
+              {
+                "field": "Amount",
+                "before": null,
+                "after": "49.9"
+              },
+              {
+                "field": "OrderId",
+                "before": null,
+                "after": "10249"
+              },
+              {
+                "field": "Reason",
+                "before": null,
+                "after": "Napkins never arrived"
+              },
+              {
+                "field": "CreatedAt",
+                "before": null,
+                "after": "(set when applied)"
+              }
+            ]
+          },
+          {
+            "entity": "RefundLine",
+            "key": "+2",
+            "kind": "Added",
+            "displayName": null,
+            "fields": [
+              {
+                "field": "RefundId",
+                "before": null,
+                "after": "+1",
+                "ref": "Refund"
+              },
+              {
+                "field": "Sku",
+                "before": null,
+                "after": "NAP-12"
+              }
+            ]
+          },
+          {
+            "entity": "Order",
+            "key": "10249",
+            "kind": "Modified",
+            "displayName": "Order 10249",
+            "fields": [
+              {
+                "field": "RefundedTotal",
+                "before": "0",
+                "after": "49.9"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "email",
+            "description": "Email {{field Customer 2 Email}}: refund of $49.90 for order 10249 ({{ref Refund +1}})",
+            "payloadJson": "{\"template\":\"refund\",\"to\":\"{{field Customer 2 Email}}\",\"refund\":\"{{ref Refund +1}}\"}"
+          }
+        ],
+        "replay": []
+      },
+      "canonical": "{\"c\":[{\"e\":\"Order\",\"k\":\"10249\",\"t\":\"Modified\",\"f\":[[\"RefundedTotal\",\"0\",\"49.9\",null]]},{\"e\":\"Refund\",\"k\":\"\\u002B1\",\"t\":\"Added\",\"f\":[[\"Amount\",null,\"49.9\",null],[\"CreatedAt\",null,\"(set when applied)\",null],[\"OrderId\",null,\"10249\",null],[\"Reason\",null,\"Napkins never arrived\",null]]},{\"e\":\"RefundLine\",\"k\":\"\\u002B2\",\"t\":\"Added\",\"f\":[[\"RefundId\",null,\"\\u002B1\",\"Refund\"],[\"Sku\",null,\"NAP-12\",null]]}],\"x\":[[\"email\",\"Email {{field Customer 2 Email}}: refund of $49.90 for order 10249 ({{ref Refund \\u002B1}})\",\"{\\u0022template\\u0022:\\u0022refund\\u0022,\\u0022to\\u0022:\\u0022{{field Customer 2 Email}}\\u0022,\\u0022refund\\u0022:\\u0022{{ref Refund \\u002B1}}\\u0022}\"]]}",
+      "sha256": "dc2b4e400c3a60a20a1adf86a52c3413f60f4cef155422a0cd7303e92773fd96"
+    },
+    {
+      "name": "escaping and ordering: non-ASCII, quotes, &, <, >, +, apostrophe, a tab, a character outside the BMP, an absent payloadJson",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Café",
+            "key": "a,b",
+            "kind": "Modified",
+            "fields": [
+              {
+                "field": "Note",
+                "before": "R&D <\"x\"> it's 5+5",
+                "after": "tab\there 😀"
+              },
+              {
+                "field": "Name",
+                "before": null,
+                "after": "Zoë"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "webhook",
+            "description": "d",
+            "payloadJson": "{\"a\":\"b\"}"
+          },
+          {
+            "kind": "email",
+            "description": "d"
+          }
+        ]
+      },
+      "canonical": "{\"c\":[{\"e\":\"Caf\\u00E9\",\"k\":\"a,b\",\"t\":\"Modified\",\"f\":[[\"Name\",null,\"Zo\\u00EB\",null],[\"Note\",\"R\\u0026D \\u003C\\u0022x\\u0022\\u003E it\\u0027s 5\\u002B5\",\"tab\\there \\uD83D\\uDE00\",null]]}],\"x\":[[\"email\",\"d\",\"{}\"],[\"webhook\",\"d\",\"{\\u0022a\\u0022:\\u0022b\\u0022}\"]]}",
+      "sha256": "1af3ccc7a0daceb3ac06b578846cbcc6b88bb94ccc029049c3407a9699b096a0"
+    },
+    {
+      "name": "escaping: a backslash, a slash, a grave accent, U+0001, U+007F, a line feed; ordering of keys and of effects that differ only in payload",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Path",
+            "key": "b",
+            "kind": "Deleted",
+            "fields": [
+              {
+                "field": "Value",
+                "before": "C:\\temp/x `y` \u0001\nend",
+                "after": null
+              }
+            ]
+          },
+          {
+            "entity": "Path",
+            "key": "B",
+            "kind": "Added",
+            "fields": [
+              {
+                "field": "Value",
+                "before": null,
+                "after": ""
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "email",
+            "description": "same",
+            "payloadJson": "{\"n\":2}"
+          },
+          {
+            "kind": "email",
+            "description": "same",
+            "payloadJson": "{\"n\":1}"
+          }
+        ]
+      },
+      "canonical": "{\"c\":[{\"e\":\"Path\",\"k\":\"B\",\"t\":\"Added\",\"f\":[[\"Value\",null,\"\",null]]},{\"e\":\"Path\",\"k\":\"b\",\"t\":\"Deleted\",\"f\":[[\"Value\",\"C:\\\\temp/x \\u0060y\\u0060 \\u0001\\u007F\\nend\",null,null]]}],\"x\":[[\"email\",\"same\",\"{\\u0022n\\u0022:1}\"],[\"email\",\"same\",\"{\\u0022n\\u0022:2}\"]]}",
+      "sha256": "520307dacc12f15b9fae5240af2cf2582e9ec52ffac35323fb2817b1382a496d"
+    }
+  ],
+  "auditChain": [
+    {
+      "entry": {
+        "seq": 1,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "Proposed",
+        "actor": "priya via agent:assistant",
+        "atUtc": "2027-01-12T09:14:03.482117Z",
+        "payloadJson": "{\"ActionName\":\"catalog.price\",\"Fingerprint\":\"5c6dfd558461369a0323a6d9d0bf77d9efc48885d743f669122605b43c8e45ff\",\"RequiredApprovals\":2,\"ModelHash\":\"a5864de502cda25d281974755a180a3ccbc0cf36b6ab76aa8f12cf56232aa410\"}",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "d17354c30b2ed112b450519c90d8118edcc3415249a712095cea7d27ffe8aff0"
+      },
+      "hashedText": "0000000000000000000000000000000000000000000000000000000000000000|1|5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01|Proposed|priya via agent:assistant|2027-01-12T09:14:03.4821170Z|{\"ActionName\":\"catalog.price\",\"Fingerprint\":\"5c6dfd558461369a0323a6d9d0bf77d9efc48885d743f669122605b43c8e45ff\",\"RequiredApprovals\":2,\"ModelHash\":\"a5864de502cda25d281974755a180a3ccbc0cf36b6ab76aa8f12cf56232aa410\"}",
+      "sha256": "d17354c30b2ed112b450519c90d8118edcc3415249a712095cea7d27ffe8aff0"
+    },
+    {
+      "entry": {
+        "seq": 2,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "ApprovalAdded",
+        "actor": "marcus",
+        "atUtc": "2027-01-12T09:31:40.905300Z",
+        "payloadJson": "{\"reason\":\"Matches the January promotion.\"}",
+        "prevHash": "d17354c30b2ed112b450519c90d8118edcc3415249a712095cea7d27ffe8aff0",
+        "hash": "12bc8f2040c94bd41b85c64dc78d2af987bd44f0f817e3b30a8e5140bf5028d7"
+      },
+      "hashedText": "d17354c30b2ed112b450519c90d8118edcc3415249a712095cea7d27ffe8aff0|2|5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01|ApprovalAdded|marcus|2027-01-12T09:31:40.9053000Z|{\"reason\":\"Matches the January promotion.\"}",
+      "sha256": "12bc8f2040c94bd41b85c64dc78d2af987bd44f0f817e3b30a8e5140bf5028d7"
+    },
+    {
+      "entry": {
+        "seq": 3,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "Approved",
+        "actor": "nora",
+        "atUtc": "2027-01-12T10:02:11.118042Z",
+        "payloadJson": "{\"reason\":null}",
+        "prevHash": "12bc8f2040c94bd41b85c64dc78d2af987bd44f0f817e3b30a8e5140bf5028d7",
+        "hash": "d273a4457233629569ad73654dbfdf6c5b73686502970293052b82cfc71a8c29"
+      },
+      "hashedText": "12bc8f2040c94bd41b85c64dc78d2af987bd44f0f817e3b30a8e5140bf5028d7|3|5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01|Approved|nora|2027-01-12T10:02:11.1180420Z|{\"reason\":null}",
+      "sha256": "d273a4457233629569ad73654dbfdf6c5b73686502970293052b82cfc71a8c29"
+    }
+  ]
+}

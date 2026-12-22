@@ -1,0 +1,28 @@
+internals-visible-to Vetoable.AspNetCore
+sealed class Vetoable.Mcp.VetoableFunction : Microsoft.Extensions.AI.AIFunction
+    .ctor(string name, string description, System.Text.Json.JsonElement schema, System.Func<Microsoft.Extensions.AI.AIFunctionArguments, System.Threading.CancellationToken, System.Threading.Tasks.Task<object?>> handler)
+    override System.Text.Json.JsonElement JsonSchema { get; }
+    override string Description { get; }
+    override string Name { get; }
+    protected override System.Threading.Tasks.ValueTask<object?> InvokeCoreAsync(Microsoft.Extensions.AI.AIFunctionArguments arguments, System.Threading.CancellationToken cancellationToken)
+    static System.Text.Json.JsonElement Schema(System.Collections.Generic.IEnumerable<System.ValueTuple<string, string, string?, bool>> properties)
+    static string JsonType(Vetoable.SemanticType t)
+static class Vetoable.Mcp.VetoableMcpExtensions
+    static Microsoft.Extensions.DependencyInjection.IMcpServerBuilder WithVetoableTools(this Microsoft.Extensions.DependencyInjection.IMcpServerBuilder builder, System.Action<Vetoable.Mcp.VetoableToolOptions>? configure = default)
+sealed class Vetoable.Mcp.VetoableToolOptions
+    .ctor()
+    System.Func<System.IServiceProvider, Vetoable.Principal?> ResolveSubject { get; set; }
+    Vetoable.InitiatorKind Initiator { get; set; }
+    Vetoable.ProposeOptions? Propose { get; set; }
+    string AgentId { get; set; }
+sealed class Vetoable.Mcp.VetoableToolset
+    .ctor(System.IServiceProvider services, Vetoable.SemanticModel model, Vetoable.Mcp.VetoableToolOptions options)
+    System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction> CreateTools()
+    System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction> CreateTools(Vetoable.Principal principal, Vetoable.InitiatorKind initiator = 1, Vetoable.ProposeOptions? propose = default)
+    System.Collections.Generic.IReadOnlyList<string> ActionNamesOf(System.Collections.Generic.IEnumerable<Microsoft.Extensions.AI.AIFunction> tools)
+    Vetoable.AgentView CreateView(Vetoable.Principal principal)
+    Vetoable.AgentView View()
+    Vetoable.Principal Principal()
+    static readonly System.Collections.Generic.IReadOnlySet<string> ReadTools
+    static readonly System.Collections.Generic.IReadOnlySet<string> ReservedTools
+    static string ToolName(string actionName)

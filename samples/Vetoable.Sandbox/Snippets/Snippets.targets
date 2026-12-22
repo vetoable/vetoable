@@ -1,0 +1,77 @@
+<Project>
+  <!--
+    The sandbox's code panel shows real code (design §4): fragments are cut from the source files between
+    "// sandbox:begin {name}" and "// sandbox:end" when the host is built, and embedded as snippets.json. A missing marker or
+    highlight anchor fails the build, so the code next to the demo never drifts from what it runs.
+    Items: <SandboxSnippet Include="file" Name="setup" Title="..." Highlights="key=text on the line;key2=..." />
+  -->
+  <UsingTask TaskName="CutSandboxSnippetsTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Snippets ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <RepoRoot ParameterType="System.String" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Collections.Generic" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Func<string, string> esc = s => {
+          var b = new StringBuilder("\"");
+          foreach (var c in s) {
+            if (c == '"') b.Append("\\\""); else if (c == '\\') b.Append("\\\\"); else if (c == '\n') b.Append("\\n");
+            else if (c == '\r') { } else if (c == '\t') b.Append("\\t"); else if (c < ' ') b.Append("\\u").Append(((int)c).ToString("x4"));
+            else b.Append(c);
+          }
+          return b.Append('"').ToString();
+        };
+        var json = new StringBuilder("[");
+        var root = Path.GetFullPath(RepoRoot);
+        foreach (var item in Snippets) {
+          var file = item.GetMetadata("FullPath");
+          var name = item.GetMetadata("Name");
+          var lines = File.ReadAllLines(file);
+          var begin = Array.FindIndex(lines, l => l.Trim() == "// sandbox:begin " + name);
+          var end = begin < 0 ? -1 : Array.FindIndex(lines, begin + 1, l => l.Trim() == "// sandbox:end");
+          if (begin < 0 || end < 0) {
+            Log.LogError("Sandbox snippet '" + name + "': the marker \"// sandbox:" + (begin < 0 ? "begin " + name : "end") + "\" is missing in " + file + ". The code panel must show real code: put the markers back.");
+            continue;
+          }
+          var body = lines.Skip(begin + 1).Take(end - begin - 1).ToList();
+          var indent = body.Where(l => l.Trim().Length > 0).Select(l => l.Length - l.TrimStart().Length).DefaultIfEmpty(0).Min();
+          body = body.Select(l => l.Length >= indent ? l.Substring(indent) : l.TrimStart()).ToList();
+          var highlights = new List<string>();
+          foreach (var pair in item.GetMetadata("Highlights").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) {
+            var eq = pair.IndexOf('=');
+            var key = pair.Substring(0, eq).Trim();
+            var anchor = pair.Substring(eq + 1);
+            var at = body.FindIndex(l => l.Contains(anchor));
+            if (at < 0) { Log.LogError("Sandbox snippet '" + name + "': highlight '" + key + "' looks for \"" + anchor + "\", which is not in the fragment of " + file + "."); continue; }
+            highlights.Add(esc(key) + ":" + (at + 1));
+          }
+          var relative = file.StartsWith(root) ? file.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/') : Path.GetFileName(file);
+          if (json.Length > 1) json.Append(',');
+          json.Append("{\"name\":").Append(esc(name)).Append(",\"title\":").Append(esc(item.GetMetadata("Title")))
+              .Append(",\"path\":").Append(esc(relative)).Append(",\"startLine\":").Append(begin + 2).Append(",\"endLine\":").Append(end)
+              .Append(",\"code\":").Append(esc(string.Join("\n", body))).Append(",\"highlights\":{").Append(string.Join(",", highlights)).Append("}}");
+        }
+        if (Log.HasLoggedErrors) return false;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Output)));
+        File.WriteAllText(Output, json.Append(']').ToString());
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="CutSandboxSnippets" BeforeTargets="BeforeBuild" Inputs="@(SandboxSnippet);$(MSBuildThisFileFullPath);$(MSBuildProjectFullPath)" Outputs="$(IntermediateOutputPath)snippets.json">
+    <CutSandboxSnippetsTask Snippets="@(SandboxSnippet)" RepoRoot="$(SandboxRepoRoot)" Output="$(IntermediateOutputPath)snippets.json" />
+  </Target>
+
+  <!-- Embedded whether the cut ran now or is up to date. -->
+  <Target Name="EmbedSandboxSnippets" AfterTargets="CutSandboxSnippets" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)snippets.json" LogicalName="Vetoable.Sandbox.snippets.json" />
+    </ItemGroup>
+  </Target>
+</Project>

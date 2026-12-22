@@ -1,0 +1,162 @@
+static class Vetoable.Blazor.EventHandlers
+sealed class Vetoable.Blazor.VetoableAgentRun : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? RunId { get; set; }
+sealed class Vetoable.Blazor.VetoableAgentRuns : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenRunEventArgs> OnOpenRun { get; set; }
+    bool HandleOpenRun { get; set; }
+    bool Mine { get; set; }
+    int? Limit { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Agent { get; set; }
+    string? ChangeSet { get; set; }
+    string? Detail { get; set; }
+    string? Selected { get; set; }
+sealed class Vetoable.Blazor.VetoableAgents : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Agent { get; set; }
+    string? For { get; set; }
+class Vetoable.Blazor.VetoableApprovals : Microsoft.AspNetCore.Components.ComponentBase [Obsolete("Use <VetoableInbox /> (the windows over the API) or app.MapVetoableConsole(); this in-process list goes away after v0.1 (ADR 0022).")]
+    .ctor()
+    System.Collections.Generic.IReadOnlyCollection<Vetoable.ChangeSetStatus> Statuses { get; set; }
+    System.Func<System.Security.Claims.ClaimsPrincipal, Vetoable.Principal?> Person { get; set; }
+    protected override System.Threading.Tasks.Task OnParametersSetAsync()
+    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder)
+sealed class Vetoable.Blazor.VetoableAudit : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    int? Limit { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? ChangeSet { get; set; }
+sealed class Vetoable.Blazor.VetoableBell : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Href { get; set; }
+sealed class Vetoable.Blazor.VetoableChange : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableDecidedEventArgs> OnDecided { get; set; }
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenRunEventArgs> OnOpenRun { get; set; }
+    bool Compact { get; set; }
+    bool HandleOpenRun { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? ChangeId { get; set; }
+sealed class Vetoable.Blazor.VetoableChanges : Vetoable.Blazor.VetoableListWindow
+    .ctor()
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? View { get; set; }
+sealed class Vetoable.Blazor.VetoableChat : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableConversationEventArgs> OnConversation { get; set; }
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableDecidedEventArgs> OnDecided { get; set; }
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableMessageSentEventArgs> OnMessageSent { get; set; }
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? ConversationId { get; set; }
+class Vetoable.Blazor.VetoableConversationEventArgs : System.EventArgs
+    .ctor()
+    string ConversationId { get; set; }
+class Vetoable.Blazor.VetoableDecidedEventArgs : System.EventArgs
+    .ctor()
+    long Version { get; set; }
+    string Action { get; set; }
+    string ChangeId { get; set; }
+    string Status { get; set; }
+    string? NewChangeId { get; set; }
+class Vetoable.Blazor.VetoableErrorEventArgs : System.EventArgs
+    .ctor()
+    int? Status { get; set; }
+    string Code { get; set; }
+    string? TraceId { get; set; }
+sealed class Vetoable.Blazor.VetoableInbox : Vetoable.Blazor.VetoableListWindow
+    .ctor()
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+abstract class Vetoable.Blazor.VetoableListWindow : Vetoable.Blazor.VetoableWindow
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    bool HandleOpen { get; set; }
+    int? Limit { get; set; }
+    protected .ctor()
+    protected System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> ListAttributes()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    string? Detail { get; set; }
+    string? Selected { get; set; }
+    string? Status { get; set; }
+class Vetoable.Blazor.VetoableMessageSentEventArgs : System.EventArgs
+    .ctor()
+    string ClientMessageId { get; set; }
+    string ConversationId { get; set; }
+class Vetoable.Blazor.VetoableOpenEventArgs : System.EventArgs
+    .ctor()
+    string? ChangeId { get; set; }
+    string? Entity { get; set; }
+    string? Key { get; set; }
+class Vetoable.Blazor.VetoableOpenRunEventArgs : System.EventArgs
+    .ctor()
+    string RunId { get; set; }
+sealed class Vetoable.Blazor.VetoableRecordBadge : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Entity { get; set; }
+    string? Key { get; set; }
+sealed class Vetoable.Blazor.VetoableRecordHistory : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableOpenEventArgs> OnOpen { get; set; }
+    int? Limit { get; set; }
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Entity { get; set; }
+    string? Key { get; set; }
+sealed class Vetoable.Blazor.VetoableRoot : Microsoft.AspNetCore.Components.ComponentBase
+    .ctor()
+    Microsoft.AspNetCore.Components.RenderFragment? ChildContent { get; set; }
+    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+    string? BaseUrl { get; set; }
+sealed class Vetoable.Blazor.VetoableSettings : Vetoable.Blazor.VetoableWindow
+    .ctor()
+    override string Tag { protected get; }
+    protected override System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    string? Filter { get; set; }
+sealed class Vetoable.Blazor.VetoableUiScript : Microsoft.AspNetCore.Components.ComponentBase
+    .ctor()
+    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+    string Prefix { get; set; }
+abstract class Vetoable.Blazor.VetoableWindow : Microsoft.AspNetCore.Components.ComponentBase
+    Microsoft.AspNetCore.Components.EventCallback<Vetoable.Blazor.VetoableErrorEventArgs> OnError { get; set; }
+    System.Collections.Generic.IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+    abstract string Tag { protected get; }
+    int? HeadingLevel { get; set; }
+    protected .ctor()
+    protected abstract System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?>> Attributes()
+    protected object? Handler<T>(Microsoft.AspNetCore.Components.EventCallback<T> callback)
+    protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+    protected virtual System.Collections.Generic.IEnumerable<System.ValueTuple<string, object?, bool>> Events()
+    string? BaseUrl { get; set; }
+    string? Class { get; set; }
+    string? Theme { get; set; }
+class Vetoable.Blazor._Imports
+    .ctor()
+    protected void Execute()

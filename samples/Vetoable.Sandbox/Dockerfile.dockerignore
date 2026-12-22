@@ -1,0 +1,18 @@
+# Only what the image needs; never build outputs, test results or local databases.
+**/bin/
+**/obj/
+**/TestResults/
+**/*.db*
+**/.DS_Store
+.git/
+.github/
+docs/
+tests/
+samples/NorthwindOps/
+samples/NorthwindOps.Tests/
+samples/Vetoable.Sandbox.Tests/
+samples/CleanShop/
+samples/Vetoable.Sandbox/web/node_modules/
+samples/Vetoable.Sandbox/web/dist/
+samples/Vetoable.Sandbox/web/e2e-screens/
+samples/Vetoable.Sandbox/web/test-results/

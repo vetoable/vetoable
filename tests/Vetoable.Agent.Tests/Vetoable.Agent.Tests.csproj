@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);MEAI001</NoWarn>
+    <IsPackable>false</IsPackable>
+    <!-- The versions the tests run on. CI's "newest Microsoft packages" job passes the newest stable versions it looked up (exact versions, -p:TestAgentsAiVersion=...). -->
+    <TestAgentsAiVersion Condition="'$(TestAgentsAiVersion)' == ''">1.29.0</TestAgentsAiVersion>
+    <TestMeaiVersion Condition="'$(TestMeaiVersion)' == ''">11.0.1</TestMeaiVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="$(TestAgentsAiVersion)" />
+    <PackageReference Include="Microsoft.Extensions.AI" Version="$(TestMeaiVersion)" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Vetoable.Agent\Vetoable.Agent.csproj" />
+    <ProjectReference Include="..\Vetoable.EntityFrameworkCore.Tests\Vetoable.EntityFrameworkCore.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

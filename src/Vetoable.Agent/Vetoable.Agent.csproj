@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Vetoable.Mcp\Vetoable.Mcp.csproj" />
+    <!-- Said here, not got through Vetoable.Mcp (which no longer has it, ADR 0031): the conversation store is an EF Core store. -->
+    <ProjectReference Include="..\Vetoable.EntityFrameworkCore\Vetoable.EntityFrameworkCore.csproj" />
+    <!-- Approval requests (FunctionApprovalRequestContent) that Microsoft Agent Framework hosts use (ADR 0013). -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tests only: the result cap and the history window (ToolResultCap, HistoryWindow) are not public API. -->
+    <InternalsVisibleTo Include="Vetoable.Agent.Tests" />
+    <InternalsVisibleTo Include="Vetoable.AspNetCore.Tests" />
+    <!-- The one product assembly that reads the agent's internals (ADR 0031 §6): the chat, question and run endpoints. -->
+    <InternalsVisibleTo Include="Vetoable.AspNetCore" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <Description>A built-in agent loop for Vetoable on Microsoft.Extensions.AI, with limits, events and triggers; every change it proposes goes through Vetoable's approval.</Description>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);MEAI001</NoWarn>
+  </PropertyGroup>
+
+</Project>

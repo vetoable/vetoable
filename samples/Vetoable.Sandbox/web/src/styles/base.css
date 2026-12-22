@@ -1,0 +1,37 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); overflow-x: clip; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* Titles in the landing page's and the windows' voice (Fraunces), people and controls in Archivo. */
+h1, h2 { font-family: var(--serif); font-weight: 450; letter-spacing: -.012em; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.brand { font-weight: 800; font-stretch: 112%; font-size: 20px; letter-spacing: -.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+.mark { width: 34px; height: auto; flex: none; }
+.mark .i { fill: var(--ink); }
+.mark .a { fill: var(--accent); }
+.wordmark .able { color: var(--accent); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 18px; border-radius: 999px; font-weight: 700; text-decoration: none; border: 2px solid var(--ink); background: transparent; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn.danger { border-color: var(--red); color: var(--redk); }
+.btn.ghost { border-color: transparent; }
+.btn:disabled { opacity: .5; cursor: progress; }
+.linkbtn { background: none; border: 0; padding: 0 4px; min-height: var(--tap); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; border: 1.5px solid var(--grey); color: var(--grey); white-space: nowrap; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill-waiting, .pill-proposed { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pill-approved, .pill-applied { border-color: var(--addk); color: var(--addk); }
+.pill-stale, .pill-rejected { border-color: var(--redk); color: var(--redk); }
+
+.scroll { overflow-x: auto; }
+pre, code { font-family: var(--mono); }
+.raw { margin: 8px 0 0; background: #0b0b0b; color: #f2f2f0; border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5; overflow-x: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}

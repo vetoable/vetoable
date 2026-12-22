@@ -1,0 +1,48 @@
+{
+  "name": "@vetoable/react",
+  "version": "0.1.0",
+  "description": "Thin React components over Vetoable's windows: each renders its tag, passes props as attributes and turns the tag's events into callbacks. No logic of its own.",
+  "license": "MIT",
+  "author": "The Vetoable authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vetoable/vetoable.git",
+    "directory": "web/packages/react"
+  },
+  "homepage": "https://github.com/vetoable/vetoable#readme",
+  "bugs": {
+    "url": "https://github.com/vetoable/vetoable/issues"
+  },
+  "keywords": [
+    "vetoable",
+    "ai-agents",
+    "approval",
+    "change-control",
+    "audit",
+    "web-components"
+  ],
+  "type": "module",
+  "sideEffects": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@vetoable/elements": "0.1.0",
+    "react": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

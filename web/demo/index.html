@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vetoable windows - demo</title>
+    <!-- The whole integration: one script tag, then the tags. -->
+    <script type="module" src="/vetoable-elements.js"></script>
+    <style>
+      /* "Your app": the host page. Everything inside vetoable-* tags is the library. */
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; background: light-dark(#f0f1f4, #0f0f12); color: light-dark(#1c1c21, #ececf1); }
+      header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 20px; background: light-dark(#fff, #18181c); border-bottom: 1px solid light-dark(#d9d9e0, #3a3a44); }
+      header b { font-size: 1.05em; }
+      header label { font-size: 0.9em; }
+      header select, header button { font: inherit; min-height: 36px; }
+      .your-app { font-size: 0.75em; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: light-dark(#e3e3ea, #2a2a33); }
+      main { display: grid; gap: 24px; padding: 20px; max-width: 1200px; margin: 0 auto; }
+      h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; color: light-dark(#565663, #aeaebb); margin: 0 0 8px; }
+      .note { font-size: 0.9em; color: light-dark(#565663, #aeaebb); }
+      #log { font: 0.8em ui-monospace, monospace; white-space: pre-wrap; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Northwind Back Office</b> <span class="your-app">Your app</span>
+      <label>Signed in as
+        <select id="who">
+          <option value="priya">priya (approver)</option>
+          <option value="marcus">marcus (approver)</option>
+          <option value="nora">nora (approver)</option>
+          <option value="sam">sam (support)</option>
+        </select>
+      </label>
+      <label>Theme
+        <select id="theme">
+          <option value="">from the page</option>
+          <option value="light">light</option>
+          <option value="dark">dark</option>
+        </select>
+      </label>
+      <button id="propose" type="button">Ask for a refund as sam (your app's own call)</button>
+    </header>
+
+    <main>
+      <section>
+        <h2>&lt;vetoable-inbox&gt;</h2>
+        <vetoable-inbox></vetoable-inbox>
+      </section>
+      <section>
+        <h2>Order 10249 (your app's page) with &lt;vetoable-record-badge&gt; and &lt;vetoable-record-history&gt;</h2>
+        <p class="order">Order <b>10249</b> · Laurence Lebihan · <vetoable-record-badge entity="Order" key="10249"></vetoable-record-badge></p>
+        <vetoable-record-history entity="Order" key="10249" limit="5"></vetoable-record-history>
+        <p class="note">Needs the records endpoints (E2) on the host; without them the badge stays away and the history says so.</p>
+      </section>
+      <section>
+        <h2>&lt;vetoable-chat&gt; (the staff chat: the assistant acts for the person signed in)</h2>
+        <vetoable-chat></vetoable-chat>
+      </section>
+      <section>
+        <h2>&lt;vetoable-agent-runs&gt; with &lt;vetoable-agent-run&gt;</h2>
+        <vetoable-agent-runs></vetoable-agent-runs>
+      </section>
+      <section>
+        <h2>&lt;vetoable-agents&gt; (administrators also see every profile: Vetoable:Admins)</h2>
+        <vetoable-agents></vetoable-agents>
+      </section>
+      <section>
+        <h2>&lt;vetoable-audit&gt; (auditors: Vetoable:Auditors on the host)</h2>
+        <vetoable-audit></vetoable-audit>
+      </section>
+      <section id="direct" hidden>
+        <h2>&lt;vetoable-change change-id&gt; (a direct link: ?change=…)</h2>
+        <vetoable-change></vetoable-change>
+      </section>
+      <section>
+        <h2>Events the windows sent to the page</h2>
+        <pre id="log" class="note">(none yet)</pre>
+      </section>
+    </main>
+
+    <script type="module">
+      // Host code: the person switcher and the theme belong to the app, not to Vetoable.
+      const who = document.getElementById('who');
+      who.value = /(?:^|;\s*)demo-as=([a-z]+)/.exec(document.cookie)?.[1] ?? 'priya';
+      who.onchange = () => {
+        document.cookie = `demo-as=${who.value}; path=/; SameSite=Strict`;
+        location.reload();
+      };
+      const theme = document.getElementById('theme');
+      theme.value = new URLSearchParams(location.search).get('theme') ?? '';
+      const applyTheme = () =>
+        document.querySelectorAll('vetoable-inbox, vetoable-change, vetoable-record-badge, vetoable-record-history, vetoable-audit, vetoable-agent-runs, vetoable-agents, vetoable-chat').forEach((el) => (theme.value ? el.setAttribute('theme', theme.value) : el.removeAttribute('theme')));
+      theme.onchange = applyTheme;
+      applyTheme();
+
+      const id = new URLSearchParams(location.search).get('change');
+      if (id) {
+        document.getElementById('direct').hidden = false;
+        document.querySelector('#direct vetoable-change').setAttribute('change-id', id);
+      }
+
+      const log = document.getElementById('log');
+      for (const name of ['vetoable-open', 'vetoable-decided', 'vetoable-error'])
+        document.addEventListener(name, (e) => {
+          log.textContent = `${new Date().toLocaleTimeString()} ${name} ${JSON.stringify(e.detail)}\n` + (log.textContent.startsWith('(') ? '' : log.textContent);
+        });
+
+      // The app proposing through the library's API (sam asks; maker-checker: sam cannot approve it).
+      document.getElementById('propose').onclick = async () => {
+        const amount = [49.9, 86.4, 640][Math.floor(Math.random() * 3)];
+        document.cookie = 'demo-as=sam; path=/; SameSite=Strict';
+        const r = await fetch('/vetoable/changesets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Vetoable-Request': '1' },
+          body: JSON.stringify({ action: 'refunds.issue', arguments: { orderId: 10249, amount, reason: 'Customer says it arrived broken' } }),
+        });
+        document.cookie = `demo-as=${who.value}; path=/; SameSite=Strict`;
+        log.textContent = `${new Date().toLocaleTimeString()} the app proposed a refund of $${amount}: HTTP ${r.status}\n` + (log.textContent.startsWith('(') ? '' : log.textContent);
+      };
+    </script>
+  </body>
+</html>

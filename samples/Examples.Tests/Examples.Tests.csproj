@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Starts every app under samples/Examples as it is (its own Program.cs and appsettings.json) and runs the commands its
+       docs page shows, expecting the answers the page shows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Every example has a Program, a Product and a ShopContext of its own: an alias each keeps them apart. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Examples\SideEffects\SideEffects.csproj" Aliases="sideeffects" />
+    <ProjectReference Include="..\Examples\HumanApproval\HumanApproval.csproj" Aliases="humanapproval" />
+    <ProjectReference Include="..\Examples\DryRun\DryRun.csproj" Aliases="dryrun" />
+    <ProjectReference Include="..\Examples\AuditAndTakeBack\AuditAndTakeBack.csproj" Aliases="auditandtakeback" />
+    <ProjectReference Include="..\Examples\McpServer\McpServer.csproj" Aliases="mcpserver" />
+    <ProjectReference Include="..\Examples\Rights\Rights.csproj" Aliases="rights" />
+    <ProjectReference Include="..\Examples\Package\Package.csproj" Aliases="package" />
+    <ProjectReference Include="..\Examples\AppOutbox\AppOutbox.csproj" Aliases="appoutbox" />
+    <ProjectReference Include="..\Examples\TwoPersonApproval\TwoPersonApproval.csproj" Aliases="twopersonapproval" />
+  </ItemGroup>
+
+</Project>

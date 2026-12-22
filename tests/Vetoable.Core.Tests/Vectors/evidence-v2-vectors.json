@@ -1,0 +1,333 @@
+{
+  "$comment": "Known answers for ADR 0029 (fingerprint version 2, the record digest, audit hash version 2). Computed by a separate script written from the ADR's words, then compared with the library. FROZEN: a change here is a new format version, never an edit.",
+  "fingerprint": [
+    {
+      "name": "one modified field, no effects",
+      "diff": {
+        "changes": [
+          {
+            "entity": "CatalogItem",
+            "key": "99",
+            "kind": "Modified",
+            "displayName": "Adventurer GPS Watch",
+            "fields": [
+              {
+                "field": "Price",
+                "before": "199.99",
+                "after": "189.99"
+              }
+            ]
+          }
+        ],
+        "effects": [],
+        "replay": []
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"CatalogItem\",\"k\":\"99\",\"t\":\"Modified\",\"f\":[[\"Price\",\"199.99\",\"189.99\",null]]}],\"x\":[]}",
+      "fingerprint": "v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"CatalogItem\",\"k\":\"99\",\"t\":\"Modified\",\"n\":\"Adventurer GPS Watch\",\"f\":[[\"Price\",\"199.99\",\"189.99\",null]]}],\"x\":[],\"r\":[]}",
+      "record": "v2:63104b86676f71a7cd0ad24f458c4711a18a9d99435fe22e686fa430d0864c8f"
+    },
+    {
+      "name": "generated keys, a reference, an effect",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Refund",
+            "key": "+1",
+            "kind": "Added",
+            "displayName": null,
+            "fields": [
+              {
+                "field": "Amount",
+                "before": null,
+                "after": "49.9"
+              },
+              {
+                "field": "OrderId",
+                "before": null,
+                "after": "10249"
+              },
+              {
+                "field": "Reason",
+                "before": null,
+                "after": "Napkins never arrived"
+              },
+              {
+                "field": "CreatedAt",
+                "before": null,
+                "after": "(set when applied)"
+              }
+            ]
+          },
+          {
+            "entity": "RefundLine",
+            "key": "+2",
+            "kind": "Added",
+            "displayName": null,
+            "fields": [
+              {
+                "field": "RefundId",
+                "before": null,
+                "after": "+1",
+                "ref": "Refund"
+              },
+              {
+                "field": "Sku",
+                "before": null,
+                "after": "NAP-12"
+              }
+            ]
+          },
+          {
+            "entity": "Order",
+            "key": "10249",
+            "kind": "Modified",
+            "displayName": "Order 10249",
+            "fields": [
+              {
+                "field": "RefundedTotal",
+                "before": "0",
+                "after": "49.9"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "email",
+            "description": "Email {{field Customer 2 Email}}: refund of $49.90 for order 10249 ({{ref Refund +1}})",
+            "payloadJson": "{\"template\":\"refund\",\"to\":\"{{field Customer 2 Email}}\",\"refund\":\"{{ref Refund +1}}\"}"
+          }
+        ],
+        "replay": []
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Order\",\"k\":\"10249\",\"t\":\"Modified\",\"f\":[[\"RefundedTotal\",\"0\",\"49.9\",null]]},{\"e\":\"Refund\",\"k\":\"+1\",\"t\":\"Added\",\"f\":[[\"Amount\",null,\"49.9\",null],[\"CreatedAt\",null,\"(set when applied)\",null],[\"OrderId\",null,\"10249\",null],[\"Reason\",null,\"Napkins never arrived\",null]]},{\"e\":\"RefundLine\",\"k\":\"+2\",\"t\":\"Added\",\"f\":[[\"RefundId\",null,\"+1\",\"Refund\"],[\"Sku\",null,\"NAP-12\",null]]}],\"x\":[[\"email\",\"Email {{field Customer 2 Email}}: refund of $49.90 for order 10249 ({{ref Refund +1}})\",\"{\\\"template\\\":\\\"refund\\\",\\\"to\\\":\\\"{{field Customer 2 Email}}\\\",\\\"refund\\\":\\\"{{ref Refund +1}}\\\"}\"]]}",
+      "fingerprint": "v2:f4468eb87016f2c84b90ef8c11e1c98d16581c1cd5db683a82cc11e3be1e9c9a",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"Order\",\"k\":\"10249\",\"t\":\"Modified\",\"n\":\"Order 10249\",\"f\":[[\"RefundedTotal\",\"0\",\"49.9\",null]]},{\"e\":\"Refund\",\"k\":\"+1\",\"t\":\"Added\",\"n\":null,\"f\":[[\"Amount\",null,\"49.9\",null],[\"CreatedAt\",null,\"(set when applied)\",null],[\"OrderId\",null,\"10249\",null],[\"Reason\",null,\"Napkins never arrived\",null]]},{\"e\":\"RefundLine\",\"k\":\"+2\",\"t\":\"Added\",\"n\":null,\"f\":[[\"RefundId\",null,\"+1\",\"Refund\"],[\"Sku\",null,\"NAP-12\",null]]}],\"x\":[[\"email\",\"Email {{field Customer 2 Email}}: refund of $49.90 for order 10249 ({{ref Refund +1}})\",\"{\\\"template\\\":\\\"refund\\\",\\\"to\\\":\\\"{{field Customer 2 Email}}\\\",\\\"refund\\\":\\\"{{ref Refund +1}}\\\"}\"]],\"r\":[]}",
+      "record": "v2:2938904d6bf11125ebbbe01dafc0e72bef3d9fa08fb10a4b590cda105c743f9b"
+    },
+    {
+      "name": "escaping and ordering: non-ASCII, quotes, &, <, >, +, apostrophe, a tab, a character outside the BMP, an absent payloadJson",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Café",
+            "key": "a,b",
+            "kind": "Modified",
+            "fields": [
+              {
+                "field": "Note",
+                "before": "R&D <\"x\"> it's 5+5",
+                "after": "tab\there 😀"
+              },
+              {
+                "field": "Name",
+                "before": null,
+                "after": "Zoë"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "webhook",
+            "description": "d",
+            "payloadJson": "{\"a\":\"b\"}"
+          },
+          {
+            "kind": "email",
+            "description": "d"
+          }
+        ]
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Café\",\"k\":\"a,b\",\"t\":\"Modified\",\"f\":[[\"Name\",null,\"Zoë\",null],[\"Note\",\"R&D <\\\"x\\\"> it's 5+5\",\"tab\\there 😀\",null]]}],\"x\":[[\"email\",\"d\",\"{}\"],[\"webhook\",\"d\",\"{\\\"a\\\":\\\"b\\\"}\"]]}",
+      "fingerprint": "v2:8c578c66526564ba9852880d7bf81dc237be481917f2cb0330280fa9884dab2f",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"Café\",\"k\":\"a,b\",\"t\":\"Modified\",\"n\":null,\"f\":[[\"Name\",null,\"Zoë\",null],[\"Note\",\"R&D <\\\"x\\\"> it's 5+5\",\"tab\\there 😀\",null]]}],\"x\":[[\"email\",\"d\",\"{}\"],[\"webhook\",\"d\",\"{\\\"a\\\":\\\"b\\\"}\"]],\"r\":[]}",
+      "record": "v2:fded9f62f914c43fbf2884caf999648a01d6aff49571dbc59b7651b96669409b"
+    },
+    {
+      "name": "escaping: a backslash, a slash, a grave accent, U+0001, U+007F, a line feed; ordering of keys and of effects that differ only in payload",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Path",
+            "key": "b",
+            "kind": "Deleted",
+            "fields": [
+              {
+                "field": "Value",
+                "before": "C:\\temp/x `y` \u0001\nend",
+                "after": null
+              }
+            ]
+          },
+          {
+            "entity": "Path",
+            "key": "B",
+            "kind": "Added",
+            "fields": [
+              {
+                "field": "Value",
+                "before": null,
+                "after": ""
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "email",
+            "description": "same",
+            "payloadJson": "{\"n\":2}"
+          },
+          {
+            "kind": "email",
+            "description": "same",
+            "payloadJson": "{\"n\":1}"
+          }
+        ]
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Path\",\"k\":\"B\",\"t\":\"Added\",\"f\":[[\"Value\",null,\"\",null]]},{\"e\":\"Path\",\"k\":\"b\",\"t\":\"Deleted\",\"f\":[[\"Value\",\"C:\\\\temp/x `y` \\u0001\\nend\",null,null]]}],\"x\":[[\"email\",\"same\",\"{\\\"n\\\":1}\"],[\"email\",\"same\",\"{\\\"n\\\":2}\"]]}",
+      "fingerprint": "v2:341270c267dc1a1def1274571241ee2a8b0f54b28016bd8d2f833256e405e26e",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"Path\",\"k\":\"B\",\"t\":\"Added\",\"n\":null,\"f\":[[\"Value\",null,\"\",null]]},{\"e\":\"Path\",\"k\":\"b\",\"t\":\"Deleted\",\"n\":null,\"f\":[[\"Value\",\"C:\\\\temp/x `y` \\u0001\\nend\",null,null]]}],\"x\":[[\"email\",\"same\",\"{\\\"n\\\":1}\"],[\"email\",\"same\",\"{\\\"n\\\":2}\"]],\"r\":[]}",
+      "record": "v2:8208e4c15a1f23a4fd8a2ff0c622eb4e5033571295fed47696efb54aa7cb0f81"
+    },
+    {
+      "name": "version 2 only: the two forms of e-acute are different values, U+2028, a slash, U+007F and a NUL are written as the ADR says, a display name and a replay tape are outside the fingerprint and inside the record digest",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Note",
+            "key": "7",
+            "kind": "Modified",
+            "displayName": "Café \"Zoë\" <1>",
+            "fields": [
+              {
+                "field": "Text",
+                "before": "é",
+                "after": "é"
+              },
+              {
+                "field": "Path",
+                "before": "a/b c",
+                "after": "xy\u0000z"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "email",
+            "description": "R&D's <news> + more",
+            "payloadJson": "{\"to\":\"{{field Customer 2 Email}}\"}"
+          }
+        ],
+        "replay": [
+          "t:2027-01-12T09:14:03.4821170+00:00",
+          "g:5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01"
+        ]
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Note\",\"k\":\"7\",\"t\":\"Modified\",\"f\":[[\"Path\",\"a/b c\",\"xy\\u0000z\",null],[\"Text\",\"é\",\"é\",null]]}],\"x\":[[\"email\",\"R&D's <news> + more\",\"{\\\"to\\\":\\\"{{field Customer 2 Email}}\\\"}\"]]}",
+      "fingerprint": "v2:b39931e16e54a81dc197c79176bb51f63f2671b3f722b90bb3b689deea73ebb6",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"Note\",\"k\":\"7\",\"t\":\"Modified\",\"n\":\"Café \\\"Zoë\\\" <1>\",\"f\":[[\"Path\",\"a/b c\",\"xy\\u0000z\",null],[\"Text\",\"é\",\"é\",null]]}],\"x\":[[\"email\",\"R&D's <news> + more\",\"{\\\"to\\\":\\\"{{field Customer 2 Email}}\\\"}\"]],\"r\":[\"t:2027-01-12T09:14:03.4821170+00:00\",\"g:5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01\"]}",
+      "record": "v2:fc0b4f14785c57305fc61aa4e0cb40b8ca65eb584222d69774893c7ff19fe627"
+    },
+    {
+      "name": "version 2 only: stamped declarations of the diff's entities are a section d after x (and before r in the record digest), ordered; a stamped value reads (set when applied)",
+      "diff": {
+        "changes": [
+          {
+            "entity": "Ledger",
+            "key": "7",
+            "kind": "Modified",
+            "displayName": "Ledger 7",
+            "fields": [
+              {
+                "field": "Title",
+                "before": "a",
+                "after": "b"
+              },
+              {
+                "field": "LastModified",
+                "before": "(set when applied)",
+                "after": "(set when applied)"
+              }
+            ]
+          }
+        ],
+        "effects": [],
+        "replay": [
+          "t:2027-01-12T09:14:03.4821170+00:00"
+        ],
+        "declared": [
+          "Ledger.Version:token",
+          "Ledger.LastModified:time",
+          "Ledger.LastModifiedBy:person",
+          "Ledger.CreatedAt:time"
+        ]
+      },
+      "canonical": "{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Ledger\",\"k\":\"7\",\"t\":\"Modified\",\"f\":[[\"LastModified\",\"(set when applied)\",\"(set when applied)\",null],[\"Title\",\"a\",\"b\",null]]}],\"x\":[],\"d\":[\"Ledger.CreatedAt:time\",\"Ledger.LastModified:time\",\"Ledger.LastModifiedBy:person\",\"Ledger.Version:token\"]}",
+      "fingerprint": "v2:9fdb0231793f95ba8c302a8a091704bcc7c181f4ae3f671ffdb7121a0f68f01d",
+      "recordCanonical": "{\"alg\":\"vetoable-diff-record-2\",\"c\":[{\"e\":\"Ledger\",\"k\":\"7\",\"t\":\"Modified\",\"n\":\"Ledger 7\",\"f\":[[\"LastModified\",\"(set when applied)\",\"(set when applied)\",null],[\"Title\",\"a\",\"b\",null]]}],\"x\":[],\"d\":[\"Ledger.CreatedAt:time\",\"Ledger.LastModified:time\",\"Ledger.LastModifiedBy:person\",\"Ledger.Version:token\"],\"r\":[\"t:2027-01-12T09:14:03.4821170+00:00\"]}",
+      "record": "v2:e149d1e759821cc041a8eec162f3383e5a5f31a57ac5ab54c2888ccbf2107616"
+    }
+  ],
+  "auditChain": [
+    {
+      "entry": {
+        "seq": 1,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "Proposed",
+        "actor": "priya via agent:assistant",
+        "atUtc": "2027-01-12T09:14:03.482117Z",
+        "payloadJson": "{\"actionName\":\"catalog.price\",\"signatureHash\":\"sig\",\"argumentsHash\":\"a31cabeac2be6a234dcb363c2b3486403e7f48d9a3adc169d4fd118d43287f79\",\"fingerprint\":\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\",\"record\":\"v2:63104b86676f71a7cd0ad24f458c4711a18a9d99435fe22e686fa430d0864c8f\",\"requiredApprovals\":2,\"expiresAtUtc\":\"2027-01-19T09:14:03.482117Z\",\"modelHash\":null,\"revertOf\":null,\"initiator\":\"Agent\"}",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hashVersion": 2,
+        "hash": "4cdfa3a601c743a9fd52ddf5137d185d48f1e79c179338500665235e3f19c3cc"
+      },
+      "hashedText": "[\"vetoable-audit-2\",\"0000000000000000000000000000000000000000000000000000000000000000\",\"1\",\"5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01\",\"Proposed\",\"priya via agent:assistant\",\"2027-01-12T09:14:03.482117Z\",\"{\\\"actionName\\\":\\\"catalog.price\\\",\\\"signatureHash\\\":\\\"sig\\\",\\\"argumentsHash\\\":\\\"a31cabeac2be6a234dcb363c2b3486403e7f48d9a3adc169d4fd118d43287f79\\\",\\\"fingerprint\\\":\\\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\\\",\\\"record\\\":\\\"v2:63104b86676f71a7cd0ad24f458c4711a18a9d99435fe22e686fa430d0864c8f\\\",\\\"requiredApprovals\\\":2,\\\"expiresAtUtc\\\":\\\"2027-01-19T09:14:03.482117Z\\\",\\\"modelHash\\\":null,\\\"revertOf\\\":null,\\\"initiator\\\":\\\"Agent\\\"}\"]"
+    },
+    {
+      "entry": {
+        "seq": 2,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "ApprovalAdded",
+        "actor": "marcus",
+        "atUtc": "2027-01-12T09:31:40.905300Z",
+        "payloadJson": "{\"reason\":\"Matches the \\\"January\\\" promotion | café 😀\",\"fingerprint\":\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\",\"selfApprovalInDevelopment\":false}",
+        "prevHash": "4cdfa3a601c743a9fd52ddf5137d185d48f1e79c179338500665235e3f19c3cc",
+        "hashVersion": 2,
+        "hash": "d89231fe4d3fb55d7841a3444b9b000d6db842b03bd2f064aea747493f6828d6"
+      },
+      "hashedText": "[\"vetoable-audit-2\",\"4cdfa3a601c743a9fd52ddf5137d185d48f1e79c179338500665235e3f19c3cc\",\"2\",\"5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01\",\"ApprovalAdded\",\"marcus\",\"2027-01-12T09:31:40.905300Z\",\"{\\\"reason\\\":\\\"Matches the \\\\\\\"January\\\\\\\" promotion | café 😀\\\",\\\"fingerprint\\\":\\\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\\\",\\\"selfApprovalInDevelopment\\\":false}\"]"
+    },
+    {
+      "entry": {
+        "seq": 5,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "Approved",
+        "actor": "a|b",
+        "atUtc": "2027-01-12T10:02:11.000000Z",
+        "payloadJson": "{\"reason\":null,\"fingerprint\":\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\",\"selfApprovalInDevelopment\":false}",
+        "prevHash": "d89231fe4d3fb55d7841a3444b9b000d6db842b03bd2f064aea747493f6828d6",
+        "hashVersion": 2,
+        "hash": "b2d99f1e0fd8c7c5f8fb278c2a2c15cac160671a8e489a3646440d31e0a36f4b"
+      },
+      "hashedText": "[\"vetoable-audit-2\",\"d89231fe4d3fb55d7841a3444b9b000d6db842b03bd2f064aea747493f6828d6\",\"5\",\"5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01\",\"Approved\",\"a|b\",\"2027-01-12T10:02:11.000000Z\",\"{\\\"reason\\\":null,\\\"fingerprint\\\":\\\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\\\",\\\"selfApprovalInDevelopment\\\":false}\"]"
+    },
+    {
+      "entry": {
+        "seq": 6,
+        "changeSetId": "5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01",
+        "event": "Applied",
+        "actor": "vetoable:system",
+        "atUtc": "2027-01-12T10:02:11.118042Z",
+        "payloadJson": "{\"fingerprint\":\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\",\"appliedRecord\":\"v2:63104b86676f71a7cd0ad24f458c4711a18a9d99435fe22e686fa430d0864c8f\"}",
+        "prevHash": "b2d99f1e0fd8c7c5f8fb278c2a2c15cac160671a8e489a3646440d31e0a36f4b",
+        "hashVersion": 2,
+        "hash": "8c9fe61504c0941af4fe6ebe22acc3648a5032e336665a311bfe3295a232aa6b"
+      },
+      "hashedText": "[\"vetoable-audit-2\",\"b2d99f1e0fd8c7c5f8fb278c2a2c15cac160671a8e489a3646440d31e0a36f4b\",\"6\",\"5f0c2b1e-8a43-4c7e-9d10-3b6f2a7c4e01\",\"Applied\",\"vetoable:system\",\"2027-01-12T10:02:11.118042Z\",\"{\\\"fingerprint\\\":\\\"v2:1df5afc2c20d6381a57c9e992adb6379d61149f704f633fd869cd517ac66be76\\\",\\\"appliedRecord\\\":\\\"v2:63104b86676f71a7cd0ad24f458c4711a18a9d99435fe22e686fa430d0864c8f\\\"}\"]"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "vetoable-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Vetoable's embeddable windows: @vetoable/client (data) and @vetoable/elements (Lit custom elements). Design: embeddable windows (Lit, 09.12.2026).",
+  "workspaces": [
+    "packages/client",
+    "packages/elements",
+    "packages/react"
+  ],
+  "scripts": {
+    "gen": "npm run gen -w @vetoable/client",
+    "typecheck": "tsc -p packages/client && tsc -p packages/elements && tsc -p packages/react",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "build": "npm run build -w @vetoable/client && npm run build -w @vetoable/elements && npm run build -w @vetoable/react",
+    "demo": "node demo/serve.mjs",
+    "shots": "VITE_SHOTS=$PWD/node_modules/.shots vitest run packages/elements/test/shots.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-istanbul": "^5.1.2",
+    "axe-core": "^4.14.1",
+    "openapi-typescript": "^7.13.0",
+    "playwright": "1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

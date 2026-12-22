@@ -1,0 +1,45 @@
+{
+  "name": "@vetoable/client",
+  "version": "0.1.0",
+  "description": "The data client of Vetoable's windows: typed requests to /vetoable/*, one shared event stream, a cache by id and version, the gesture guard.",
+  "license": "MIT",
+  "author": "The Vetoable authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vetoable/vetoable.git",
+    "directory": "web/packages/client"
+  },
+  "homepage": "https://github.com/vetoable/vetoable#readme",
+  "bugs": {
+    "url": "https://github.com/vetoable/vetoable/issues"
+  },
+  "keywords": [
+    "vetoable",
+    "ai-agents",
+    "approval",
+    "change-control",
+    "audit",
+    "web-components"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "gen": "openapi-typescript ../../../openapi/vetoable.json -o src/generated/openapi.ts",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

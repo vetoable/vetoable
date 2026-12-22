@@ -1,0 +1,46 @@
+<Project>
+  <!--
+    Package metadata, determinism and the SBOM for everything under src/ that is packed (supply chain: docs/supply-chain.md).
+    Build and pack settings only; nothing here changes what the code does.
+  -->
+  <!-- The public address, defined here and nowhere else. Until the repository is published it is the current private one:
+       change this one line on publication day (docs/release/publish-checklist.md). -->
+  <PropertyGroup>
+    <VetoableRepoUrl Condition="'$(VetoableRepoUrl)' == ''">https://github.com/vetoable/vetoable</VetoableRepoUrl>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>The Vetoable authors</Authors>
+    <Copyright>Copyright (c) 2026 The Vetoable authors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>$(VetoableRepoUrl)</PackageProjectUrl>
+    <RepositoryUrl>$(VetoableRepoUrl)</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- "efcore" is added in Directory.Build.targets, only for the packages that need the EF Core adapter (ADR 0031). -->
+    <PackageTags>ai;agents;change-control;approval;audit</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <!-- Symbols go in a separate .snupkg (portable pdb with Source Link); the .nupkg itself holds no .pdb (the package check
+         refuses one) and the DLL keeps only the pdb file name. Source Link for GitHub comes with the .NET SDK. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>false</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <!-- XML documentation next to each DLL, so IntelliSense shows the summaries. Missing and partial parameter docs (CS1591, CS1573, CS1734) are not warnings yet. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1734</NoWarn>
+  </PropertyGroup>
+
+  <!-- On CI: a reproducible build with source paths mapped to /_/ (no machine paths inside the DLLs). -->
+  <!-- Also while packing anywhere: a package built on a laptop must not carry the laptop's paths either. -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true' Or '$(_IsPacking)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!-- An SPDX 2.2 SBOM (_manifest/spdx_2.2/manifest.spdx.json) inside every .nupkg; the items are in Directory.Build.targets. -->
+  <PropertyGroup>
+    <GenerateSBOM>true</GenerateSBOM>
+    <SbomNamespaceBaseUri>$(VetoableRepoUrl)/sbom</SbomNamespaceBaseUri>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,30 @@
+<Project>
+  <!--
+    Central package management for the packages we ship (ADR 0019 §3). Every version is the LOWEST one Vetoable needs, never
+    a floating one: a consumer that pinned Microsoft.EntityFrameworkCore.* or Microsoft.Extensions.* to any 10.0.x keeps its
+    pins (no NU1109 or NU1605). Raise a minimum only for an API that needs it, and say so in the README's minimum versions.
+    PackageMinimumsTests restores a consumer pinned to these minimums.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- The published lower bound. CI's "newest Microsoft packages" job overrides it with the newest stable version it looks up
+         (-p:MeaiAbstractionsVersion=<exact version>; central package management takes exact versions only); nothing else does. -->
+    <MeaiAbstractionsVersion Condition="'$(MeaiAbstractionsVersion)' == ''">10.11.0</MeaiAbstractionsVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(MeaiAbstractionsVersion)" />
+    <!-- MCP 2.4.1 itself needs Microsoft.Extensions.Logging.Abstractions and Hosting.Abstractions 10.0.14 (README). -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <!-- VET010 and VET011 (shipped inside Vetoable.EntityFrameworkCore, analyzers/dotnet/cs): the oldest Roslyn they need. -->
+    <!-- Build-time only (PrivateAssets=all in Directory.Build.props): writes the SBOM into the package. -->
+    <PackageVersion Include="Microsoft.Sbom.Targets" Version="4.1.13" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
+  </ItemGroup>
+</Project>

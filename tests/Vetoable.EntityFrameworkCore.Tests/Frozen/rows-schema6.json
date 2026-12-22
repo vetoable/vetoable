@@ -1,0 +1,383 @@
+{
+  "schema": 6,
+  "changeSets": [
+    {
+      "Id": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Version": 3,
+      "Status": "Applied",
+      "Json": "{\u0022Id\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde\u0022,\u0022Version\u0022:3,\u0022Status\u0022:\u0022Applied\u0022,\u0022Author\u0022:{\u0022Id\u0022:\u0022sam\u0022,\u0022DisplayName\u0022:\u0022sam\u0022,\u0022Kind\u0022:\u0022Human\u0022,\u0022Actor\u0022:{\u0022Id\u0022:\u0022agent:mcp\u0022,\u0022DisplayName\u0022:\u0022agent:mcp\u0022,\u0022Kind\u0022:\u0022Agent\u0022,\u0022Actor\u0022:null}},\u0022Initiator\u0022:\u0022Agent\u0022,\u0022Action\u0022:{\u0022ActionName\u0022:\u0022orders.hold\u0022,\u0022SignatureHash\u0022:\u00222ea048b6291a38c91796ab9bae9f6b8377cceb4325a36980aa2f0d5750599cc2\u0022,\u0022ArgumentsJson\u0022:\u0022{\\u0022orderId\\u0022:1048,\\u0022note\\u0022:\\u0022check the address\\u0022}\u0022,\u0022Category\u0022:\u0022Ordinary\u0022},\u0022Diff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221048\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022InternalNote\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u0022check the address\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022Delivered\u0022,\u0022After\u0022:\u0022OnHold\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022Fingerprint\u0022:\u00224a60be13e111df5fa99454b2db48c5cdd3656129b4969beeec8798584f71f2c4\u0022,\u0022RequiredApprovals\u0022:1,\u0022CreatedAtUtc\u0022:\u00222026-12-19T04:33:01.326123\u002B00:00\u0022,\u0022ExpiresAtUtc\u0022:\u00222026-12-26T04:33:01.326123\u002B00:00\u0022,\u0022Approvals\u0022:[{\u0022ApproverId\u0022:\u0022priya\u0022,\u0022Decision\u0022:\u0022Approve\u0022,\u0022AtUtc\u0022:\u00222026-12-19T04:33:01.413284\u002B00:00\u0022,\u0022Reason\u0022:null}],\u0022RevertOf\u0022:null,\u0022Origin\u0022:{\u0022IsTrial\u0022:false,\u0022Instructions\u0022:[],\u0022RunId\u0022:null,\u0022Trigger\u0022:null,\u0022CausedBy\u0022:null},\u0022ApplyRequested\u0022:true,\u0022Attempts\u0022:0,\u0022NextAttemptAtUtc\u0022:null,\u0022AppliedDiff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221048\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022InternalNote\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u0022check the address\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022Delivered\u0022,\u0022After\u0022:\u0022OnHold\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022,\u0022StatusReason\u0022:null,\u0022Moved\u0022:null,\u0022ReasonForPeopleOnly\u0022:false,\u0022ApproveCount\u0022:1}",
+      "CreatedAtTicks": 639332515813261230,
+      "ExpiresAtTicks": 639338563813261230,
+      "ApplyDueAtTicks": null,
+      "AuthorId": "sam",
+      "AuthorKind": "Human",
+      "AgentId": "agent:mcp",
+      "ActionName": "orders.hold",
+      "IsTrial": false
+    },
+    {
+      "Id": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Version": 2,
+      "Status": "Rejected",
+      "Json": "{\u0022Id\u0022:\u0022f5df64b7-9b62-4797-809a-f359d418e13e\u0022,\u0022Version\u0022:2,\u0022Status\u0022:\u0022Rejected\u0022,\u0022Author\u0022:{\u0022Id\u0022:\u0022jordan\u0022,\u0022DisplayName\u0022:\u0022jordan\u0022,\u0022Kind\u0022:\u0022Human\u0022,\u0022Actor\u0022:null},\u0022Initiator\u0022:\u0022Human\u0022,\u0022Action\u0022:{\u0022ActionName\u0022:\u0022orders.hold\u0022,\u0022SignatureHash\u0022:\u00222ea048b6291a38c91796ab9bae9f6b8377cceb4325a36980aa2f0d5750599cc2\u0022,\u0022ArgumentsJson\u0022:\u0022{\\u0022orderId\\u0022:1049,\\u0022note\\u0022:\\u0022too early\\u0022}\u0022,\u0022Category\u0022:\u0022Ordinary\u0022},\u0022Diff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221049\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022InternalNote\u0022,\u0022Before\u0022:\u0022VIP\u0022,\u0022After\u0022:\u0022too early\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022Delivered\u0022,\u0022After\u0022:\u0022OnHold\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022Fingerprint\u0022:\u0022d5e9aa5a9380c5bc8b89e15dff786809ff2769e701849c7f47ea13d7e1310052\u0022,\u0022RequiredApprovals\u0022:1,\u0022CreatedAtUtc\u0022:\u00222026-12-19T04:33:01.432859\u002B00:00\u0022,\u0022ExpiresAtUtc\u0022:\u00222026-12-26T04:33:01.432859\u002B00:00\u0022,\u0022Approvals\u0022:[{\u0022ApproverId\u0022:\u0022priya\u0022,\u0022Decision\u0022:\u0022Reject\u0022,\u0022AtUtc\u0022:\u00222026-12-19T04:33:01.434411\u002B00:00\u0022,\u0022Reason\u0022:\u0022Too early\u0022}],\u0022RevertOf\u0022:null,\u0022Origin\u0022:{\u0022IsTrial\u0022:false,\u0022Instructions\u0022:[],\u0022RunId\u0022:null,\u0022Trigger\u0022:null,\u0022CausedBy\u0022:null},\u0022ApplyRequested\u0022:false,\u0022Attempts\u0022:0,\u0022NextAttemptAtUtc\u0022:null,\u0022AppliedDiff\u0022:null,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022,\u0022StatusReason\u0022:\u0022Too early\u0022,\u0022Moved\u0022:null,\u0022ReasonForPeopleOnly\u0022:false,\u0022ApproveCount\u0022:0}",
+      "CreatedAtTicks": 639332515814328590,
+      "ExpiresAtTicks": 639338563814328590,
+      "ApplyDueAtTicks": null,
+      "AuthorId": "jordan",
+      "AuthorKind": "Human",
+      "AgentId": null,
+      "ActionName": "orders.hold",
+      "IsTrial": false
+    },
+    {
+      "Id": "56838e57-6416-4333-a956-0fd95c764708",
+      "Version": 2,
+      "Status": "Pending",
+      "Json": "{\u0022Id\u0022:\u002256838e57-6416-4333-a956-0fd95c764708\u0022,\u0022Version\u0022:2,\u0022Status\u0022:\u0022Pending\u0022,\u0022Author\u0022:{\u0022Id\u0022:\u0022agent:refunds\u0022,\u0022DisplayName\u0022:\u0022agent:refunds\u0022,\u0022Kind\u0022:\u0022Agent\u0022,\u0022Actor\u0022:null},\u0022Initiator\u0022:\u0022Agent\u0022,\u0022Action\u0022:{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022SignatureHash\u0022:\u00225fddce57bf837f2408ed2aec1c7a326523e15b28c65c39551df7e767b2838f9a\u0022,\u0022ArgumentsJson\u0022:\u0022{\\u0022orderId\\u0022:1048,\\u0022amount\\u0022:2,\\u0022reason\\u0022:\\u0022late\\u0022}\u0022,\u0022Category\u0022:\u0022Money\u0022},\u0022Diff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Refund\u0022,\u0022Key\u0022:\u0022\\u002B1\u0022,\u0022Kind\u0022:\u0022Added\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Amount\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00222\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022OrderId\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00221048\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Reason\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u0022late\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null},{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221048\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Refunded\u0022,\u0022Before\u0022:\u00220\u0022,\u0022After\u0022:\u00222\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022OnHold\u0022,\u0022After\u0022:\u0022PartiallyRefunded\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[{\u0022Kind\u0022:\u0022email\u0022,\u0022Description\u0022:\u0022Refund 2 for order 1048 to Sam\u0022,\u0022PayloadJson\u0022:\u0022{}\u0022}],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022Fingerprint\u0022:\u002220a6b5a72d4bed8095a0fa5b7542f428f8a23a78fdeb029929596b8a1c371e3e\u0022,\u0022RequiredApprovals\u0022:2,\u0022CreatedAtUtc\u0022:\u00222026-12-19T04:33:01.451488\u002B00:00\u0022,\u0022ExpiresAtUtc\u0022:\u00222026-12-26T04:33:01.451488\u002B00:00\u0022,\u0022Approvals\u0022:[{\u0022ApproverId\u0022:\u0022priya\u0022,\u0022Decision\u0022:\u0022Approve\u0022,\u0022AtUtc\u0022:\u00222026-12-19T04:33:01.455\u002B00:00\u0022,\u0022Reason\u0022:null}],\u0022RevertOf\u0022:null,\u0022Origin\u0022:{\u0022IsTrial\u0022:false,\u0022Instructions\u0022:[],\u0022RunId\u0022:null,\u0022Trigger\u0022:null,\u0022CausedBy\u0022:null},\u0022ApplyRequested\u0022:false,\u0022Attempts\u0022:0,\u0022NextAttemptAtUtc\u0022:null,\u0022AppliedDiff\u0022:null,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022,\u0022StatusReason\u0022:null,\u0022Moved\u0022:null,\u0022ReasonForPeopleOnly\u0022:false,\u0022ApproveCount\u0022:1}",
+      "CreatedAtTicks": 639332515814514880,
+      "ExpiresAtTicks": 639338563814514880,
+      "ApplyDueAtTicks": null,
+      "AuthorId": "agent:refunds",
+      "AuthorKind": "Agent",
+      "AgentId": "agent:refunds",
+      "ActionName": "refunds.issue",
+      "IsTrial": false
+    },
+    {
+      "Id": "c4e7b87e-d727-4b47-96b0-10cbfed735ec",
+      "Version": 1,
+      "Status": "Pending",
+      "Json": "{\u0022Id\u0022:\u0022c4e7b87e-d727-4b47-96b0-10cbfed735ec\u0022,\u0022Version\u0022:1,\u0022Status\u0022:\u0022Pending\u0022,\u0022Author\u0022:{\u0022Id\u0022:\u0022nora\u0022,\u0022DisplayName\u0022:\u0022nora\u0022,\u0022Kind\u0022:\u0022Human\u0022,\u0022Actor\u0022:{\u0022Id\u0022:\u0022agent:refunds\u0022,\u0022DisplayName\u0022:\u0022agent:refunds\u0022,\u0022Kind\u0022:\u0022Agent\u0022,\u0022Actor\u0022:null}},\u0022Initiator\u0022:\u0022Agent\u0022,\u0022Action\u0022:{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022SignatureHash\u0022:\u00225fddce57bf837f2408ed2aec1c7a326523e15b28c65c39551df7e767b2838f9a\u0022,\u0022ArgumentsJson\u0022:\u0022{\\u0022orderId\\u0022:1049,\\u0022amount\\u0022:5,\\u0022reason\\u0022:\\u0022late\\u0022}\u0022,\u0022Category\u0022:\u0022Money\u0022},\u0022Diff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Refund\u0022,\u0022Key\u0022:\u0022\\u002B1\u0022,\u0022Kind\u0022:\u0022Added\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Amount\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00225\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022OrderId\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00221049\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Reason\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u0022late\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null},{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221049\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Refunded\u0022,\u0022Before\u0022:\u00220\u0022,\u0022After\u0022:\u00225\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022Delivered\u0022,\u0022After\u0022:\u0022PartiallyRefunded\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[{\u0022Kind\u0022:\u0022email\u0022,\u0022Description\u0022:\u0022Refund 5 for order 1049 to Bob\u0022,\u0022PayloadJson\u0022:\u0022{}\u0022}],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022Fingerprint\u0022:\u00222186915af64d31b4079259a3def4ffda5136b9387adf4530b891ce2e907560aa\u0022,\u0022RequiredApprovals\u0022:2,\u0022CreatedAtUtc\u0022:\u00222026-12-19T04:33:01.460287\u002B00:00\u0022,\u0022ExpiresAtUtc\u0022:\u00222026-12-26T04:33:01.460287\u002B00:00\u0022,\u0022Approvals\u0022:[],\u0022RevertOf\u0022:null,\u0022Origin\u0022:{\u0022IsTrial\u0022:false,\u0022Instructions\u0022:[],\u0022RunId\u0022:null,\u0022Trigger\u0022:null,\u0022CausedBy\u0022:null},\u0022ApplyRequested\u0022:false,\u0022Attempts\u0022:0,\u0022NextAttemptAtUtc\u0022:null,\u0022AppliedDiff\u0022:null,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022,\u0022StatusReason\u0022:null,\u0022Moved\u0022:null,\u0022ReasonForPeopleOnly\u0022:false,\u0022ApproveCount\u0022:0}",
+      "CreatedAtTicks": 639332515814602870,
+      "ExpiresAtTicks": 639338563814602870,
+      "ApplyDueAtTicks": null,
+      "AuthorId": "nora",
+      "AuthorKind": "Human",
+      "AgentId": "agent:refunds",
+      "ActionName": "refunds.issue",
+      "IsTrial": false
+    },
+    {
+      "Id": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Version": 1,
+      "Status": "Pending",
+      "Json": "{\u0022Id\u0022:\u00226ed6f363-5df1-417e-8179-7cfb496ec00c\u0022,\u0022Version\u0022:1,\u0022Status\u0022:\u0022Pending\u0022,\u0022Author\u0022:{\u0022Id\u0022:\u0022jordan\u0022,\u0022DisplayName\u0022:\u0022jordan\u0022,\u0022Kind\u0022:\u0022Human\u0022,\u0022Actor\u0022:null},\u0022Initiator\u0022:\u0022Human\u0022,\u0022Action\u0022:{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022SignatureHash\u0022:\u00225fddce57bf837f2408ed2aec1c7a326523e15b28c65c39551df7e767b2838f9a\u0022,\u0022ArgumentsJson\u0022:\u0022{\\u0022orderId\\u0022:1048,\\u0022amount\\u0022:3,\\u0022reason\\u0022:\\u0022late\\u0022}\u0022,\u0022Category\u0022:\u0022Money\u0022},\u0022Diff\u0022:{\u0022Changes\u0022:[{\u0022Entity\u0022:\u0022Refund\u0022,\u0022Key\u0022:\u0022\\u002B1\u0022,\u0022Kind\u0022:\u0022Added\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Amount\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00223\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022OrderId\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u00221048\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Reason\u0022,\u0022Before\u0022:null,\u0022After\u0022:\u0022late\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null},{\u0022Entity\u0022:\u0022Order\u0022,\u0022Key\u0022:\u00221048\u0022,\u0022Kind\u0022:\u0022Modified\u0022,\u0022Fields\u0022:[{\u0022Field\u0022:\u0022Refunded\u0022,\u0022Before\u0022:\u00220\u0022,\u0022After\u0022:\u00223\u0022,\u0022Ref\u0022:null},{\u0022Field\u0022:\u0022Status\u0022,\u0022Before\u0022:\u0022OnHold\u0022,\u0022After\u0022:\u0022PartiallyRefunded\u0022,\u0022Ref\u0022:null}],\u0022DisplayName\u0022:null}],\u0022Effects\u0022:[{\u0022Kind\u0022:\u0022email\u0022,\u0022Description\u0022:\u0022Refund 3 for order 1048 to Sam\u0022,\u0022PayloadJson\u0022:\u0022{}\u0022}],\u0022Replay\u0022:[],\u0022IsEmpty\u0022:false},\u0022Fingerprint\u0022:\u0022569989530ddf86843b3080f2843821255f0240e19e09a8de14464a5db2a57d9b\u0022,\u0022RequiredApprovals\u0022:2,\u0022CreatedAtUtc\u0022:\u00222026-12-19T04:33:01.471921\u002B00:00\u0022,\u0022ExpiresAtUtc\u0022:\u00222026-12-26T04:33:01.471921\u002B00:00\u0022,\u0022Approvals\u0022:[],\u0022RevertOf\u0022:null,\u0022Origin\u0022:{\u0022IsTrial\u0022:false,\u0022Instructions\u0022:[],\u0022RunId\u0022:null,\u0022Trigger\u0022:null,\u0022CausedBy\u0022:null},\u0022ApplyRequested\u0022:false,\u0022Attempts\u0022:0,\u0022NextAttemptAtUtc\u0022:null,\u0022AppliedDiff\u0022:null,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022,\u0022StatusReason\u0022:null,\u0022Moved\u0022:null,\u0022ReasonForPeopleOnly\u0022:false,\u0022ApproveCount\u0022:0}",
+      "CreatedAtTicks": 639332515814719210,
+      "ExpiresAtTicks": 639338563814719210,
+      "ApplyDueAtTicks": null,
+      "AuthorId": "jordan",
+      "AuthorKind": "Human",
+      "AgentId": null,
+      "ActionName": "refunds.issue",
+      "IsTrial": false
+    }
+  ],
+  "records": [
+    {
+      "Id": 1,
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Entity": "Order",
+      "Key": "1048"
+    },
+    {
+      "Id": 2,
+      "ChangeSetId": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Entity": "Order",
+      "Key": "1049"
+    },
+    {
+      "Id": 3,
+      "ChangeSetId": "56838e57-6416-4333-a956-0fd95c764708",
+      "Entity": "Order",
+      "Key": "1048"
+    },
+    {
+      "Id": 4,
+      "ChangeSetId": "c4e7b87e-d727-4b47-96b0-10cbfed735ec",
+      "Entity": "Order",
+      "Key": "1049"
+    },
+    {
+      "Id": 5,
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Entity": "Order",
+      "Key": "1048"
+    }
+  ],
+  "audit": [
+    {
+      "Seq": 1,
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Event": "Proposed",
+      "ActorId": "sam via agent:mcp",
+      "AtUtc": "2026-12-19T04:33:01.329061+00:00",
+      "AtTicks": 639332515813290610,
+      "PayloadJson": "{\u0022ActionName\u0022:\u0022orders.hold\u0022,\u0022Fingerprint\u0022:\u00224a60be13e111df5fa99454b2db48c5cdd3656129b4969beeec8798584f71f2c4\u0022,\u0022RequiredApprovals\u0022:1,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022}",
+      "PrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "Hash": "936d2f47a7bc5f3f49eef67f1eaf7dd2319388614bd10c2eb55d1ceca138c158"
+    },
+    {
+      "Seq": 2,
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Event": "Approved",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.413636+00:00",
+      "AtTicks": 639332515814136360,
+      "PayloadJson": "{\u0022reason\u0022:null}",
+      "PrevHash": "936d2f47a7bc5f3f49eef67f1eaf7dd2319388614bd10c2eb55d1ceca138c158",
+      "Hash": "52d00cbfd683427825cd0d9fa7a332140d8b612885f5021651dc6f4091f8e449"
+    },
+    {
+      "Seq": 3,
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Event": "Applied",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.426728+00:00",
+      "AtTicks": 639332515814267280,
+      "PayloadJson": "{\u0022Fingerprint\u0022:\u00224a60be13e111df5fa99454b2db48c5cdd3656129b4969beeec8798584f71f2c4\u0022}",
+      "PrevHash": "52d00cbfd683427825cd0d9fa7a332140d8b612885f5021651dc6f4091f8e449",
+      "Hash": "98d8e341bcf59e2687cb50e54e89559b5e8be5e5907c0a04314eaf740cb24694"
+    },
+    {
+      "Seq": 4,
+      "ChangeSetId": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Event": "Proposed",
+      "ActorId": "jordan",
+      "AtUtc": "2026-12-19T04:33:01.432883+00:00",
+      "AtTicks": 639332515814328830,
+      "PayloadJson": "{\u0022ActionName\u0022:\u0022orders.hold\u0022,\u0022Fingerprint\u0022:\u0022d5e9aa5a9380c5bc8b89e15dff786809ff2769e701849c7f47ea13d7e1310052\u0022,\u0022RequiredApprovals\u0022:1,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022}",
+      "PrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "Hash": "69024f3936fcf1fd0bc970f29b53d32f1c8579fc772e1fc8af6e677c3b61fbc5"
+    },
+    {
+      "Seq": 5,
+      "ChangeSetId": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Event": "Rejected",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.434419+00:00",
+      "AtTicks": 639332515814344190,
+      "PayloadJson": "{\u0022reason\u0022:\u0022Too early\u0022}",
+      "PrevHash": "69024f3936fcf1fd0bc970f29b53d32f1c8579fc772e1fc8af6e677c3b61fbc5",
+      "Hash": "3f67965908791d4cefe5eff1263b2d1ce248a8a08a3793a13caace1d13c8163a"
+    },
+    {
+      "Seq": 6,
+      "ChangeSetId": "56838e57-6416-4333-a956-0fd95c764708",
+      "Event": "Proposed",
+      "ActorId": "agent:refunds",
+      "AtUtc": "2026-12-19T04:33:01.451651+00:00",
+      "AtTicks": 639332515814516510,
+      "PayloadJson": "{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022Fingerprint\u0022:\u002220a6b5a72d4bed8095a0fa5b7542f428f8a23a78fdeb029929596b8a1c371e3e\u0022,\u0022RequiredApprovals\u0022:2,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022}",
+      "PrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "Hash": "f04f07266e897717737a0931858719c09a64d0a4475c234b7d16946e7560489a"
+    },
+    {
+      "Seq": 7,
+      "ChangeSetId": "56838e57-6416-4333-a956-0fd95c764708",
+      "Event": "ApprovalAdded",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.455004+00:00",
+      "AtTicks": 639332515814550040,
+      "PayloadJson": "{\u0022reason\u0022:null}",
+      "PrevHash": "f04f07266e897717737a0931858719c09a64d0a4475c234b7d16946e7560489a",
+      "Hash": "c8650e0a05dc1259071aeca654ceed2c0cca347a3487d6f639647b4c4661e34b"
+    },
+    {
+      "Seq": 8,
+      "ChangeSetId": "c4e7b87e-d727-4b47-96b0-10cbfed735ec",
+      "Event": "Proposed",
+      "ActorId": "nora via agent:refunds",
+      "AtUtc": "2026-12-19T04:33:01.460333+00:00",
+      "AtTicks": 639332515814603330,
+      "PayloadJson": "{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022Fingerprint\u0022:\u00222186915af64d31b4079259a3def4ffda5136b9387adf4530b891ce2e907560aa\u0022,\u0022RequiredApprovals\u0022:2,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022}",
+      "PrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "Hash": "2bc85988ace86c22b0d42449a86ebd66ee75df9d92f17f7796bc8de32c5cc2b0"
+    },
+    {
+      "Seq": 9,
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Event": "Proposed",
+      "ActorId": "jordan",
+      "AtUtc": "2026-12-19T04:33:01.471967+00:00",
+      "AtTicks": 639332515814719670,
+      "PayloadJson": "{\u0022ActionName\u0022:\u0022refunds.issue\u0022,\u0022Fingerprint\u0022:\u0022569989530ddf86843b3080f2843821255f0240e19e09a8de14464a5db2a57d9b\u0022,\u0022RequiredApprovals\u0022:2,\u0022ModelHash\u0022:\u0022d146b2c011099e918c54aef10414b48e875c422b4f6039dc5cc3ad0ba44a54f9\u0022}",
+      "PrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "Hash": "40b1de8e4de00db4c89212f471501d0c8869f6c30f82bdfc845d353c96bf8c48"
+    },
+    {
+      "Seq": 10,
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Event": "Asked",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.47686+00:00",
+      "AtTicks": 639332515814768600,
+      "PayloadJson": "{\u0022questionId\u0022:\u0022af411b6a-79f6-4bd6-8aaa-a46d4aab5ddc\u0022}",
+      "PrevHash": "40b1de8e4de00db4c89212f471501d0c8869f6c30f82bdfc845d353c96bf8c48",
+      "Hash": "6ed8b16fb27c4da8910d96647b47380b678050a5b1bb657dfa822bd3ca2e9780"
+    },
+    {
+      "Seq": 11,
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Event": "Answered",
+      "ActorId": "priya",
+      "AtUtc": "2026-12-19T04:33:01.47686+00:00",
+      "AtTicks": 639332515814768600,
+      "PayloadJson": "{\u0022questionId\u0022:\u0022af411b6a-79f6-4bd6-8aaa-a46d4aab5ddc\u0022}",
+      "PrevHash": "6ed8b16fb27c4da8910d96647b47380b678050a5b1bb657dfa822bd3ca2e9780",
+      "Hash": "41e54bfb4acbee845465b8be294a156cef43c602a0bb490621051d6a42d0df79"
+    }
+  ],
+  "outbox": [
+    {
+      "Id": "56838e57-6416-4333-a956-0fd95c764708:1",
+      "ChangeSetId": "56838e57-6416-4333-a956-0fd95c764708",
+      "Kind": "event",
+      "Description": "vetoable.changeset.proposed",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u002256838e57-6416-4333-a956-0fd95c764708:1\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.proposed\u0022,\u0022subject\u0022:\u002256838e57-6416-4333-a956-0fd95c764708\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.451651\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:1,\u0022action\u0022:\u0022refunds.issue\u0022,\u0022author\u0022:\u0022agent:refunds\u0022,\u0022actor\u0022:\u0022agent:refunds\u0022,\u0022requiredApprovals\u0022:2,\u0022approvals\u0022:0,\u0022reason\u0022:null,\u0022changes\u0022:2}}",
+      "DispatchedAtUtc": null,
+      "Version": 1,
+      "Position": 1000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "56838e57-6416-4333-a956-0fd95c764708:2",
+      "ChangeSetId": "56838e57-6416-4333-a956-0fd95c764708",
+      "Kind": "event",
+      "Description": "vetoable.changeset.approval_added",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u002256838e57-6416-4333-a956-0fd95c764708:2\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.approval_added\u0022,\u0022subject\u0022:\u002256838e57-6416-4333-a956-0fd95c764708\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.455004\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:2,\u0022action\u0022:\u0022refunds.issue\u0022,\u0022author\u0022:\u0022agent:refunds\u0022,\u0022actor\u0022:\u0022priya\u0022,\u0022requiredApprovals\u0022:2,\u0022approvals\u0022:1,\u0022reason\u0022:null,\u0022changes\u0022:2}}",
+      "DispatchedAtUtc": null,
+      "Version": 2,
+      "Position": 2000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "6ed6f363-5df1-417e-8179-7cfb496ec00c:1",
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Kind": "event",
+      "Description": "vetoable.changeset.proposed",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u00226ed6f363-5df1-417e-8179-7cfb496ec00c:1\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.proposed\u0022,\u0022subject\u0022:\u00226ed6f363-5df1-417e-8179-7cfb496ec00c\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.471967\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:1,\u0022action\u0022:\u0022refunds.issue\u0022,\u0022author\u0022:\u0022jordan\u0022,\u0022actor\u0022:\u0022jordan\u0022,\u0022requiredApprovals\u0022:2,\u0022approvals\u0022:0,\u0022reason\u0022:null,\u0022changes\u0022:2}}",
+      "DispatchedAtUtc": null,
+      "Version": 1,
+      "Position": 1000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "922e1c69-c915-446b-8f10-6e7b1d029dde:1",
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Kind": "event",
+      "Description": "vetoable.changeset.proposed",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde:1\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.proposed\u0022,\u0022subject\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.329061\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:1,\u0022action\u0022:\u0022orders.hold\u0022,\u0022author\u0022:\u0022sam via agent:mcp\u0022,\u0022actor\u0022:\u0022sam via agent:mcp\u0022,\u0022requiredApprovals\u0022:1,\u0022approvals\u0022:0,\u0022reason\u0022:null,\u0022changes\u0022:1}}",
+      "DispatchedAtUtc": null,
+      "Version": 1,
+      "Position": 1000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "922e1c69-c915-446b-8f10-6e7b1d029dde:2",
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Kind": "event",
+      "Description": "vetoable.changeset.approved",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde:2\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.approved\u0022,\u0022subject\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.413636\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Approved\u0022,\u0022version\u0022:2,\u0022action\u0022:\u0022orders.hold\u0022,\u0022author\u0022:\u0022sam via agent:mcp\u0022,\u0022actor\u0022:\u0022priya\u0022,\u0022requiredApprovals\u0022:1,\u0022approvals\u0022:1,\u0022reason\u0022:null,\u0022changes\u0022:1}}",
+      "DispatchedAtUtc": null,
+      "Version": 2,
+      "Position": 2000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "922e1c69-c915-446b-8f10-6e7b1d029dde:3",
+      "ChangeSetId": "922e1c69-c915-446b-8f10-6e7b1d029dde",
+      "Kind": "event",
+      "Description": "vetoable.changeset.applied",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde:3\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.applied\u0022,\u0022subject\u0022:\u0022922e1c69-c915-446b-8f10-6e7b1d029dde\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.426728\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Applied\u0022,\u0022version\u0022:3,\u0022action\u0022:\u0022orders.hold\u0022,\u0022author\u0022:\u0022sam via agent:mcp\u0022,\u0022actor\u0022:\u0022priya\u0022,\u0022requiredApprovals\u0022:1,\u0022approvals\u0022:1,\u0022reason\u0022:null,\u0022changes\u0022:1}}",
+      "DispatchedAtUtc": null,
+      "Version": 3,
+      "Position": 3000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "c4e7b87e-d727-4b47-96b0-10cbfed735ec:1",
+      "ChangeSetId": "c4e7b87e-d727-4b47-96b0-10cbfed735ec",
+      "Kind": "event",
+      "Description": "vetoable.changeset.proposed",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022c4e7b87e-d727-4b47-96b0-10cbfed735ec:1\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.proposed\u0022,\u0022subject\u0022:\u0022c4e7b87e-d727-4b47-96b0-10cbfed735ec\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.460333\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:1,\u0022action\u0022:\u0022refunds.issue\u0022,\u0022author\u0022:\u0022nora via agent:refunds\u0022,\u0022actor\u0022:\u0022nora via agent:refunds\u0022,\u0022requiredApprovals\u0022:2,\u0022approvals\u0022:0,\u0022reason\u0022:null,\u0022changes\u0022:2}}",
+      "DispatchedAtUtc": null,
+      "Version": 1,
+      "Position": 1000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "f5df64b7-9b62-4797-809a-f359d418e13e:1",
+      "ChangeSetId": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Kind": "event",
+      "Description": "vetoable.changeset.proposed",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022f5df64b7-9b62-4797-809a-f359d418e13e:1\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.proposed\u0022,\u0022subject\u0022:\u0022f5df64b7-9b62-4797-809a-f359d418e13e\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.432883\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Pending\u0022,\u0022version\u0022:1,\u0022action\u0022:\u0022orders.hold\u0022,\u0022author\u0022:\u0022jordan\u0022,\u0022actor\u0022:\u0022jordan\u0022,\u0022requiredApprovals\u0022:1,\u0022approvals\u0022:0,\u0022reason\u0022:null,\u0022changes\u0022:1}}",
+      "DispatchedAtUtc": null,
+      "Version": 1,
+      "Position": 1000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    },
+    {
+      "Id": "f5df64b7-9b62-4797-809a-f359d418e13e:2",
+      "ChangeSetId": "f5df64b7-9b62-4797-809a-f359d418e13e",
+      "Kind": "event",
+      "Description": "vetoable.changeset.rejected",
+      "PayloadJson": "{\u0022specversion\u0022:\u00221.0\u0022,\u0022id\u0022:\u0022f5df64b7-9b62-4797-809a-f359d418e13e:2\u0022,\u0022source\u0022:\u0022urn:vetoable\u0022,\u0022type\u0022:\u0022vetoable.changeset.rejected\u0022,\u0022subject\u0022:\u0022f5df64b7-9b62-4797-809a-f359d418e13e\u0022,\u0022time\u0022:\u00222026-12-19T04:33:01.434419\u002B00:00\u0022,\u0022datacontenttype\u0022:\u0022application/json\u0022,\u0022data\u0022:{\u0022status\u0022:\u0022Rejected\u0022,\u0022version\u0022:2,\u0022action\u0022:\u0022orders.hold\u0022,\u0022author\u0022:\u0022jordan\u0022,\u0022actor\u0022:\u0022priya\u0022,\u0022requiredApprovals\u0022:1,\u0022approvals\u0022:0,\u0022reason\u0022:\u0022Too early\u0022,\u0022changes\u0022:1}}",
+      "DispatchedAtUtc": null,
+      "Version": 2,
+      "Position": 2000000,
+      "State": "Pending",
+      "Attempts": 0,
+      "NextAttemptAtUtc": null,
+      "ClaimedUntilUtc": null,
+      "LastError": null
+    }
+  ],
+  "questions": [
+    {
+      "Id": "af411b6a-79f6-4bd6-8aaa-a46d4aab5ddc",
+      "ChangeSetId": "6ed6f363-5df1-417e-8179-7cfb496ec00c",
+      "Seq": 1,
+      "AskedBy": "priya",
+      "AskedAtTicks": 639332515814768600,
+      "StatusAtAsk": "Pending",
+      "Text": "why 3?",
+      "AnswerText": "Late delivery.",
+      "AnswerError": null,
+      "Model": "test",
+      "AnswerJson": "{\u0022steps\u0022:[],\u0022reads\u0022:[],\u0022facts\u0022:[],\u0022modelText\u0022:null}"
+    }
+  ],
+  "packages": []
+}

@@ -1,0 +1,46 @@
+{
+  "name": "@vetoable/elements",
+  "version": "0.1.0",
+  "description": "Vetoable's embeddable windows as Lit custom elements: <vetoable-inbox>, <vetoable-change> and more. One <script type=\"module\"> tag.",
+  "license": "MIT",
+  "author": "The Vetoable authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vetoable/vetoable.git",
+    "directory": "web/packages/elements"
+  },
+  "homepage": "https://github.com/vetoable/vetoable#readme",
+  "bugs": {
+    "url": "https://github.com/vetoable/vetoable/issues"
+  },
+  "keywords": [
+    "vetoable",
+    "ai-agents",
+    "approval",
+    "change-control",
+    "audit",
+    "web-components"
+  ],
+  "type": "module",
+  "main": "./dist/vetoable-elements.js",
+  "exports": {
+    ".": {
+      "default": "./dist/vetoable-elements.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "vite build --config vite.config.ts && node ../../scripts/ship-bundle.mjs"
+  },
+  "dependencies": {
+    "@vetoable/client": "0.1.0",
+    "lit": "^3.3.3"
+  },
+  "sideEffects": true,
+  "publishConfig": {
+    "access": "public"
+  }
+}
