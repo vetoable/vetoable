@@ -244,19 +244,20 @@ replace what is between the two marker lines of each file with exactly this (kee
 **Status:** version 0.1.0-preview.1, a preview — not for production yet. The packages are on nuget.org; while Vetoable is in
 preview every install command needs `--prerelease`: `dotnet add package Vetoable.EntityFrameworkCore --prerelease`,
 `dotnet add package Vetoable.AspNetCore --prerelease`, `dotnet tool install --global Vetoable.Cli --prerelease`.
-.NET Framework 4.8 with Entity Framework 6: in progress.
+.NET Framework 4.8 with Entity Framework 6: planned next after this release (Entity Framework 6 on modern .NET first, then
+.NET Framework 4.8).
 ```
 
 `llms.txt`:
 
 ```text
-Status: version 0.1.0-preview.1, a preview, not for production yet. The packages are on nuget.org; install with `dotnet add package Vetoable.EntityFrameworkCore --prerelease`, `dotnet add package Vetoable.AspNetCore --prerelease` and `dotnet tool install --global Vetoable.Cli --prerelease`. .NET Framework 4.8 with Entity Framework 6: in progress.
+Status: version 0.1.0-preview.1, a preview, not for production yet. The packages are on nuget.org; install with `dotnet add package Vetoable.EntityFrameworkCore --prerelease`, `dotnet add package Vetoable.AspNetCore --prerelease` and `dotnet tool install --global Vetoable.Cli --prerelease`. .NET Framework 4.8 with Entity Framework 6: planned next after this release (Entity Framework 6 on modern .NET first, then .NET Framework 4.8).
 ```
 
 `docs/limits.md`:
 
 ```markdown
-- .NET Framework 4.8 with Entity Framework 6: in progress. If you need it, write to us (hello@vetoable.dev); that is how it gets prioritised.
+- .NET Framework 4.8 with Entity Framework 6: planned next after this release (Entity Framework 6 on modern .NET first, then .NET Framework 4.8). If you need it, write to us (hello@vetoable.dev); that is how it gets prioritised.
 ```
 
 If the version you pushed is not `0.1.0-preview.1`, write that version in the two status lines instead. Check:

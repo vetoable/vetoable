@@ -330,7 +330,7 @@ verified only as far as its chains and suggestions go.
   client kept across a store switch on the same URL (a tenant change with `Partition`) must reconnect without
   `Last-Event-ID`, or it may skip the new store's first events.
 <!-- release-status:start (publication day: docs/release/publish-checklist.md, step 7c, replaces this block) -->
-- .NET Framework and EF6 are not supported yet. If you need them, write to us (hello@vetoable.dev); that is how it gets prioritised.
+- .NET Framework 4.8 with Entity Framework 6: planned next after this release (Entity Framework 6 on modern .NET first, then .NET Framework 4.8). If you need it, write to us (hello@vetoable.dev); that is how it gets prioritised.
 <!-- release-status:end -->
 
 ## Row scope and reading

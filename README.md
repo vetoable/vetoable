@@ -11,9 +11,11 @@ approvals, applies **exactly what was approved** in one transaction, and keeps a
 **A gateway decides which tool an agent may call; Vetoable decides which data changes become real.**
 
 <!-- release-status:start (publication day: docs/release/publish-checklist.md, step 7c, replaces this block) -->
-**Status:** v0.1 in development — not for production yet. The packages are not on nuget.org yet: until the first preview is
-published, the install commands on this page cannot find them.
-.NET Framework and EF6 are not supported yet. If you need them, write to us (hello@vetoable.dev); that is how it gets prioritised.
+**Status:** version 0.1.0-preview.1, a preview — not for production yet. The packages are on nuget.org; while Vetoable is in
+preview every install command needs `--prerelease`: `dotnet add package Vetoable.EntityFrameworkCore --prerelease`,
+`dotnet add package Vetoable.AspNetCore --prerelease`, `dotnet tool install --global Vetoable.Cli --prerelease`.
+.NET Framework 4.8 with Entity Framework 6: planned next after this release (Entity Framework 6 on modern .NET first, then
+.NET Framework 4.8).
 <!-- release-status:end -->
 
 Running Vetoable on real data, or stopped by something on the way? Tell us at hello@vetoable.dev. It is how we decide
