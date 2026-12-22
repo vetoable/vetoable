@@ -10,7 +10,7 @@ identity for every command (`GH_TOKEN=$(gh auth token --user vetoable-ent)`), ne
 
 | Decision | Where it lands |
 |---|---|
-| The version (`0.1.0`, or a prerelease such as `0.1.0-preview.1`) | the `-p:Version=` of the pack command (step 6, the `version` input); CI uses `0.1.0-preview.<run number>` until then. The three npm `package.json` files say `0.1.0`; `@vetoable/elements` pins `@vetoable/client` to the same number. |
+| The version (`0.1.0`, or a prerelease such as `0.1.0-preview.1`) | the `-p:Version=` of the pack command (step 6, the `version` input); CI uses `0.1.0-preview.<run number>` until then. The three npm `package.json` files say `0.1.0-preview.1`; `@vetoable/elements` pins `@vetoable/client` to exactly that version, and `@vetoable/react` its peer `@vetoable/elements`. For another version change all five places and run `npm install` in `web/`. |
 | The final public address `https://github.com/OWNER/REPO` | `VetoableRepoUrl` in `src/Directory.Build.props` (one line: packages, SBOM namespace), `repository`, `homepage` and `bugs` in the three `web/packages/*/package.json`, `SECURITY.md`, `docs/supply-chain.md`, the two analyzer help links, the `git clone` line of the README's "Try it" (`.github/scripts/check-readme-try-it.py` and `DocsTests` fail until it equals `VetoableRepoUrl`) |
 | The icon | `src/icon.png` is a placeholder (a white check on dark blue, 128 x 128). Replace the file; nothing else changes |
 | The release notes' upgrade line | one line, written from a real test run: `Tables upgrade tested from schema version N-1 (Vetoable 0.x) on SQLite, PostgreSQL and SQL Server.` N-1 is the version the previous release wrote; the matrix test `SchemaUpgradeOnEveryProvider` is that test ([ADR 0025](../adr/0025-vetoable-upgrades-its-own-tables.md)). A release that bumps the schema without it does not ship |
@@ -188,14 +188,21 @@ for p in release/*.nupkg; do dotnet nuget push "$p" --source https://api.nuget.o
 
 # npm (scope @vetoable must exist: npmjs.com, Add organization; 2FA on)
 cd web && npm ci && npm run build && python3 -I ../.github/scripts/check-npm-packages.py
-npm publish --workspace packages/client   --access public
-npm publish --workspace packages/elements --access public
-npm publish --workspace packages/react    --access public
+npm publish --workspace packages/client   --access public --tag preview
+npm publish --workspace packages/elements --access public --tag preview
+npm publish --workspace packages/react    --access public --tag preview
 ```
+
+The version is a prerelease (`0.1.0-preview.1`), and npm 11 refuses to publish one without a tag: `You must specify a tag
+using --tag when publishing a prerelease version.` (older npm versions put it under `latest` without asking). `--tag preview`
+names the dist-tag: `npm install @vetoable/client@preview` gets the newest preview, and the tag says what the version is,
+the same word as in the NuGet version. When a release without a suffix is published, drop `--tag`; it goes to `latest`.
 
 Order for npm: `client` first (`elements` depends on it), then `elements`, then `react` (peer dependency). Reserve the ids
 and the scope early. The npm tarballs are built here from the same commit; to attest them too, add `provenance` (step 0).
-Check: `npm view @vetoable/client version`, `dotnet tool install -g Vetoable.Cli --version <version>`.
+Check: `npm view @vetoable/client dist-tags` shows `preview: '0.1.0-preview.1'` (the same for the other two packages; look at
+what `latest` says too, and whether a plain `npm install @vetoable/client` resolves, before telling anyone to use it),
+`dotnet tool install -g Vetoable.Cli --version <version>`.
 
 ## 7a. Reserve the `Vetoable` package id prefix on nuget.org
 

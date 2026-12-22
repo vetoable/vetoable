@@ -1,6 +1,6 @@
 {
   "name": "@vetoable/react",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.1",
   "description": "Thin React components over Vetoable's windows: each renders its tag, passes props as attributes and turns the tag's events into callbacks. No logic of its own.",
   "license": "MIT",
   "author": "The Vetoable authors",
@@ -39,7 +39,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@vetoable/elements": "0.1.0",
+    "@vetoable/elements": "0.1.0-preview.1",
     "react": ">=18"
   },
   "publishConfig": {

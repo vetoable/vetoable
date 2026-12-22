@@ -1,6 +1,6 @@
 {
   "name": "@vetoable/elements",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.1",
   "description": "Vetoable's embeddable windows as Lit custom elements: <vetoable-inbox>, <vetoable-change> and more. One <script type=\"module\"> tag.",
   "license": "MIT",
   "author": "The Vetoable authors",
@@ -36,7 +36,7 @@
     "build": "vite build --config vite.config.ts && node ../../scripts/ship-bundle.mjs"
   },
   "dependencies": {
-    "@vetoable/client": "0.1.0",
+    "@vetoable/client": "0.1.0-preview.1",
     "lit": "^3.3.3"
   },
   "sideEffects": true,
