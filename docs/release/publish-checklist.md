@@ -132,14 +132,14 @@ step 5. Also switch on Dependabot alerts and security updates (Settings, Code se
 
 ## 4. Without the self-hosted runner
 
-The new repository has no `RUNS_ON` variable and no runner, so every job already falls back to `ubuntu-latest`
-(`fromJSON(vars.RUNS_ON || '"ubuntu-latest"')`). In the old repository nothing has to be removed for this. In the new one:
+The new repository has no `RUNS_ON` variable and no runner. Its workflows no longer read one: steps 1 to 3 are done
+(pull request "CI: GitHub-hosted runners only"), and they stay here as the record of what that change is. In the old
+repository nothing has to be removed for this.
 
-1. Replace the expression with the plain label, in `ci.yml` and `mutation.yml`:
-   replace-all (an editor, not sed: the quoting is awkward) of `${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}` by
-   `ubuntu-latest`. The `scorecard.yml` job already says `ubuntu-latest`.
-2. In `.github/actions/runner-env/action.yml` delete the self-hosted block (keep the `PATH` step) or inline it.
-3. In `ci.yml` delete the `runner.environment == 'self-hosted'` branches (SQL timeout, xUnit threads, E2E workers, the
+1. Done: in `ci.yml` and `mutation.yml` every `runs-on` is the plain label `ubuntu-latest` (it was an expression that
+   read the `RUNS_ON` variable). The `scorecard.yml` job already said `ubuntu-latest`.
+2. Done: `.github/actions/runner-env/action.yml` has only the `PATH` step; its self-hosted block is deleted.
+3. Done: `ci.yml` has no `runner.environment == 'self-hosted'` branch (SQL timeout, xUnit threads, E2E workers, the
    Docker cache prune).
 4. Old repository: if step 0a renamed it, its runner and `RUNS_ON` are already gone. Otherwise, when you stop using
    it: on the Mac, `./config.sh remove --token <token>` in the runner folder, then `gh variable delete RUNS_ON` on it.
