@@ -98,7 +98,7 @@ public partial class DocsTests
         Assert.True(block.StartsWith(today, StringComparison.Ordinal) || block == replacement, $"{doc}: the status block is neither today's nor the checklist's:\n{block}");
 
         var outside = text.Replace(blocks[0].Value, "");
-        foreach (var phrase in new[] { "not on nuget.org yet", "v0.1 in development", "first preview is published", "are on nuget.org", "0.1.0-preview", "EF6 are not supported", "Entity Framework 6: in progress" })
+        foreach (var phrase in new[] { "not on nuget.org yet", "v0.1 in development", "first preview is published", "are on nuget.org", "0.1.0-preview", "EF6 are not supported", "Entity Framework 6: in progress", "Entity Framework 6: planned next" })
             Assert.True(!outside.Contains(phrase, StringComparison.OrdinalIgnoreCase), $"{doc} says \"{phrase}\" outside its release-status block");
     }
 
@@ -115,7 +115,7 @@ public partial class DocsTests
         var block = StatusBlock().Match(readme).Groups["body"].Value;
         var checklist = Read("docs/release/publish-checklist.md");
         var replacement = Regex.Match(checklist[checklist.IndexOf("## 7c. Flip the status blocks", StringComparison.Ordinal)..], "`README.md`:\n\n```\\w*\n(?<text>.*?)\n```", RegexOptions.Singleline).Groups["text"].Value;
-        Assert.Contains(".NET Framework 4.8 with Entity Framework 6: in progress.", replacement); // what the block says from publication day
+        Assert.Contains(".NET Framework 4.8 with Entity Framework 6: planned next after this release", replacement); // what the block says from publication day
         Assert.True(block.Contains(sentence, StringComparison.Ordinal) || block == replacement, block);
         if (block != replacement) Assert.Contains("- " + sentence, Read("docs/limits.md")); // the same words in both places
         Assert.True(readme.IndexOf(block, StringComparison.Ordinal) < readme.IndexOf("## Before you start", StringComparison.Ordinal)); // read before the first step
@@ -130,7 +130,8 @@ public partial class DocsTests
         var step = checklist[checklist.IndexOf("## 7c. Flip the status blocks", StringComparison.Ordinal)..];
         Assert.Equal(2, Regex.Matches(step, Regex.Escape("version 0.1.0-preview.1, a preview")).Count);        // README, llms.txt
         Assert.Equal(2, Regex.Matches(step, Regex.Escape("dotnet tool install --global Vetoable.Cli --prerelease")).Count);
-        Assert.Equal(3, Regex.Matches(step, Regex.Escape(".NET Framework 4.8 with Entity Framework 6: in progress")).Count); // and docs/limits.md
+        Assert.Equal(3, Regex.Matches(step, Regex.Escape(".NET Framework 4.8 with Entity Framework 6: planned next after this release")).Count); // and docs/limits.md
+        Assert.DoesNotContain("in progress", step); // no code for it exists yet: planned, not started
     }
 
     /// <summary>One spelling of the tool: the global tool's command is `vetoable`; `dotnet vetoable` does not exist for it.</summary>
@@ -159,7 +160,7 @@ public partial class DocsTests
         var readme = Read("README.md");
         int At(string s) { var i = readme.IndexOf(s, StringComparison.Ordinal); Assert.True(i >= 0, "README.md: no " + s); return i; }
         Assert.True(At("**No app yet?**") < At("**1. Install.**"));
-        Assert.True(At("dotnet new webapi -n Shop\ncd Shop\n") < At("dotnet add package Vetoable.EntityFrameworkCore --prerelease"));
+        Assert.True(At("dotnet new webapi -n Shop\ncd Shop\n") < At("\ndotnet add package Vetoable.EntityFrameworkCore --prerelease\n")); // the command of step 1 on its own line, not its mention in the status block
         Assert.True(At("export PATH=\"$PATH:$HOME/.dotnet/tools\"") < At("**2. Mark a method**")); // at the install step, and again in the table
         Assert.Equal(2, Regex.Matches(readme, Regex.Escape("export PATH=\"$PATH:$HOME/.dotnet/tools\"")).Count);
         var address = Regex.Match(Read("src/Directory.Build.props"), "<VetoableRepoUrl[^>]*>(?<url>[^<]+)<").Groups["url"].Value;
