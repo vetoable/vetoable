@@ -16,8 +16,8 @@ permissions:
 jobs:
   analysis:
     if: github.event.repository.private == false
-    # Hard-coded: scorecard-action is a Docker action and needs Linux, while RUNS_ON is the Mac runner. The job only runs in a
-    # public repository, where GitHub-hosted minutes are free.
+    # scorecard-action is a Docker action and needs Linux. The job only runs in a public repository, where GitHub-hosted
+    # minutes are free.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

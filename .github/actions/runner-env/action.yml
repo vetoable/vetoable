@@ -1,36 +1,10 @@
 name: runner-env
 description: >
-  On a self-hosted runner: keeps tool caches inside the runner's own work directory, so a job on a shared machine writes
-  nothing outside _work (no ~/.nuget, ~/.dotnet/tools, ~/.npm, ~/Library/Caches/ms-playwright). On a GitHub-hosted runner it
-  changes no cache location (the runner is thrown away). On every runner it puts $RUNNER_TEMP/tools on PATH, where the
-  workflows install dotnet tools (reportgenerator, stryker). On a self-hosted Mac it keeps the machine awake for the job.
+  Puts $RUNNER_TEMP/tools on PATH, where the workflows install dotnet tools (reportgenerator, stryker), and turns off the
+  dotnet banner and telemetry. It changes no cache location: a GitHub-hosted runner is thrown away after the job.
 runs:
   using: composite
   steps:
-    # A Mac with its lid closed is awake 45 s at a time and then sleeps ("Maintenance Sleep" in `pmset -g log`) for seconds
-    # to minutes, under a running job too. A sleep stops every process, but the wall clock goes on: on wake Playwright's and
-    # vitest's deadlines have passed while the page's own timers have not moved, so whichever wait the sleep fell in fails
-    # (CI 19.12: story.spec.ts:4 and :118, each failure inside a sleep to the second). caffeinate -s holds the machine awake
-    # (on AC power) until this job's Runner.Worker exits; it cannot stop the sleep a closing lid forces at that moment.
-    - if: runner.environment == 'self-hosted' && runner.os == 'macOS'
-      shell: bash
-      run: |
-        pid=$PPID
-        while [ "${pid:-1}" -gt 1 ] && ! ps -o comm= -p "$pid" | grep -q 'Runner\.Worker'; do
-          pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
-        done
-        if [ "${pid:-1}" -le 1 ]; then pid=$PPID; fi
-        nohup caffeinate -s -w "$pid" >/dev/null 2>&1 &
-    - if: runner.environment == 'self-hosted'
-      shell: bash
-      run: |
-        {
-          echo "NUGET_PACKAGES=$RUNNER_TOOL_CACHE/nuget"
-          echo "npm_config_cache=$RUNNER_TOOL_CACHE/npm"
-          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TOOL_CACHE/ms-playwright"
-          echo "DOTNET_INSTALL_DIR=$RUNNER_TOOL_CACHE/dotnet"
-          echo "DOTNET_CLI_HOME=$RUNNER_TEMP/dotnet-home"
-        } >> "$GITHUB_ENV"
     - shell: bash
       run: |
         {
@@ -38,17 +12,3 @@ runs:
           echo "DOTNET_CLI_TELEMETRY_OPTOUT=1"
         } >> "$GITHUB_ENV"
         mkdir -p "$RUNNER_TEMP/tools" && echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
-    # The self-hosted runner's Docker has a small disk of its own, and every sandbox-docker job leaves an image behind.
-    # When it fills, PostgreSQL and SQL Server in the matrix answer "No space left on device" in hundreds of tests
-    # (CI 20.12: 55 GB of 59 GB were unused images). One job runs at a time, so nothing here is in use: with under 15 GB
-    # free, everything unused goes; the few base images are pulled again by the job that needs them.
-    - if: runner.environment == 'self-hosted'
-      shell: bash
-      run: |
-        command -v docker >/dev/null || exit 0
-        free=$(docker run --rm alpine df -m / 2>/dev/null | awk 'END { print $4 }')
-        echo "Docker disk: ${free:-unknown} MB free"
-        if [ -z "$free" ] || [ "$free" -lt 15000 ]; then
-          docker system prune -af --volumes || true
-          docker run --rm alpine df -h / || true
-        fi

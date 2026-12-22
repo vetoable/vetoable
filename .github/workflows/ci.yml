@@ -20,10 +20,9 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-# RUNS_ON (repo variable, JSON): the self-hosted runner labels. Unset = GitHub-hosted ubuntu-latest. Every job also works on
-# ubuntu-latest (Docker for the Testcontainers matrix and the sandbox image is there; nothing refers to a machine path);
-# what is specific to the self-hosted machine is guarded by runner.environment == 'self-hosted'. Only the `windows` job names
-# its runner, because the label is the point of it.
+# Every job runs on a GitHub-hosted runner: ubuntu-latest (Docker for the Testcontainers matrix and the sandbox image is there;
+# nothing refers to a machine path), and windows-latest for the `windows` job. A public repository must never use a runner
+# of its own: a pull request from a fork would run its code on that machine.
 
 permissions:
   contents: read
@@ -32,7 +31,7 @@ permissions:
 jobs:
   # Which parts changed. A skipped job counts as passed for required checks.
   changes:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.event_name != 'push' && github.event_name != 'schedule'
     outputs:
@@ -61,7 +60,7 @@ jobs:
   # Push to main: only proves the merge builds.
   build-main:
     if: github.event_name == 'push'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -73,7 +72,7 @@ jobs:
 
   build-and-test:
     if: github.event_name != 'push' && github.event_name != 'schedule'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -98,15 +97,11 @@ jobs:
           deps=""; [ "$RUNNER_OS" = "Linux" ] && deps="--with-deps"
           "$node_bin" "$drv/package/cli.js" install $deps chromium
       # Unit, bUnit, CLI, sample scenario, and the matrix on SQLite, PostgreSQL and SQL Server (Testcontainers uses the runner's Docker).
-      - env:
-          # A shared self-hosted machine is slower: a longer SQL command timeout in the matrix (same assertions).
-          VETOABLE_TEST_SQL_TIMEOUT: ${{ runner.environment == 'self-hosted' && '120' || '' }}
-        run: >
+      - run: >
           dotnet test Vetoable.slnx --no-build -c Release
           --blame-hang-timeout 20m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --results-directory coverage
           --logger "trx;LogFileName=results.trx"
-          ${{ runner.environment == 'self-hosted' && '-- xUnit.MaxParallelThreads=2' || '' }}
       # Each failure with its own words (assertion messages, test output, hang/blame files), whatever the outcome.
       - name: Upload .NET test results
         if: always()
@@ -147,7 +142,7 @@ jobs:
   # TestMeaiVersion and TestAgentsAiVersion. Builds and runs the unit tests of everything that touches those packages.
   newest-microsoft:
     if: github.event_name != 'push'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -198,7 +193,7 @@ jobs:
   newest-microsoft-alert:
     needs: newest-microsoft
     if: failure() && github.event_name == 'schedule'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
@@ -219,7 +214,7 @@ jobs:
   windows-web:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.windows == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -249,7 +244,7 @@ jobs:
   sandbox-web:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sandbox == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -274,8 +269,6 @@ jobs:
         run: npm ci --ignore-scripts
         working-directory: web
       - run: npm run e2e
-        env:
-          E2E_WORKERS: ${{ runner.environment == 'self-hosted' && '1' || '' }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
         if: always()
@@ -291,12 +284,12 @@ jobs:
   sandbox-docker:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sandbox == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/runner-env
-      # Names and port are per run: the runner machine may host other containers (a fixed name or 8080 would collide).
+      # Names and port are per run, so nothing depends on a fixed container name or on port 8080 being free.
       - run: docker build -f samples/Vetoable.Sandbox/Dockerfile -t vetoable-sandbox:ci-${{ github.run_id }} .
       - name: Start the image
         # CI only: a higher new-cell limit, because every E2E test opens its own sandbox from the same address.
@@ -319,16 +312,11 @@ jobs:
           npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           E2E_BASE_URL=$SANDBOX_URL npx playwright test
       - if: always()
-        # Only this run's container and image.
+        # Only this run's container and image; the runner itself is thrown away after the job.
         run: |
           docker logs vsbx-ci-${{ github.run_id }} | tail -200 || true
           docker rm -f vsbx-ci-${{ github.run_id }} || true
           docker rmi vetoable-sandbox:ci-${{ github.run_id }} || true
-          # Self-hosted only: that runner shares one disk and one Docker daemon with everything else on the machine: drop build
-          # cache older than a day, so the per-PR image builds don't pile up (≈12 GB in one busy day). Recent layers stay for
-          # speed. This is the whole daemon's build cache, the owner's own builds included; images, containers, volumes stay.
-          # A GitHub-hosted runner is thrown away after the job.
-          if [ "$RUNNER_ENVIRONMENT" = "self-hosted" ]; then docker builder prune -f --filter until=24h || true; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         continue-on-error: true   # a lost/cancelled job must not turn into a second, misleading failure
         if: always()
@@ -343,7 +331,7 @@ jobs:
   pack:
     needs: build-and-test
     if: github.event_name != 'push' && github.event_name != 'schedule'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write       # for the attestation (only used when the repository is public)
@@ -406,7 +394,7 @@ jobs:
   ci-ok:
     if: always()
     needs: [changes, build-main, build-and-test, newest-microsoft, windows-web, sandbox-web, sandbox-docker, pack, windows]
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
