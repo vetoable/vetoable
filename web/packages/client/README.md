@@ -4,8 +4,10 @@ The data client behind Vetoable's windows: typed requests to the `/vetoable/*` A
 a cache by id and version, and the guard that keeps a click from being sent twice.
 
 ```bash
-npm install @vetoable/client
+npm install @vetoable/client@preview
 ```
+
+Vetoable is in preview: the version is `0.1.0-preview.1`, published under the `preview` tag.
 
 ```ts
 import { getClient } from '@vetoable/client';

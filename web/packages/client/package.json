@@ -1,6 +1,6 @@
 {
   "name": "@vetoable/client",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.1",
   "description": "The data client of Vetoable's windows: typed requests to /vetoable/*, one shared event stream, a cache by id and version, the gesture guard.",
   "license": "MIT",
   "author": "The Vetoable authors",
