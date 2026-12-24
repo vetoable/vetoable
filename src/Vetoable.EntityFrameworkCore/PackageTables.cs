@@ -122,6 +122,7 @@ internal static class PackageTables
         foreach (var extension in app.GetService<IDbContextOptions>().Extensions)
             ((IDbContextOptionsBuilderInfrastructure)builder).AddOrUpdateExtension(extension);
         builder.ReplaceService<IModelCustomizer, RelationalModelCustomizer>();
+        VetoableTables.SaidOnce(builder, app); // the app's model holds the package's tables too
         var connection = app.Database.GetDbConnection();
         var tables = new PackageContext(builder.Options, package);
         if (connection.State == System.Data.ConnectionState.Open) tables.Database.SetDbConnection(connection);
