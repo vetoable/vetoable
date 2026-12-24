@@ -80,6 +80,7 @@ internal static class VetoableTables
         foreach (var extension in app.GetService<IDbContextOptions>().Extensions)
             ((IDbContextOptionsBuilderInfrastructure)builder).AddOrUpdateExtension(extension);
         builder.ReplaceService<Microsoft.EntityFrameworkCore.Infrastructure.IModelCustomizer, RelationalModelCustomizer>();
+        SaidOnce(builder, app);
         // An in-memory SQLite database lives in its one open connection: use the app's own then.
         var connection = app.Database.GetDbConnection();
         await using var tables = new VetoableTablesContext(builder.Options);
@@ -91,6 +92,21 @@ internal static class VetoableTables
         }
         await PackageTables.EnsureAsync(app); // a fresh database: the components' tables come with the core's
     }
+
+    /// <summary>
+    /// SQLite has no schemas, and the provider warns for every table that names one. The app's own model holds Vetoable's tables
+    /// and has said so already: the context that only creates them (a second model of the same tables) does not say it again.
+    /// Every other warning of that context stays.
+    /// </summary>
+    internal static void SaidOnce(DbContextOptionsBuilder builder, DbContext app)
+    {
+        if (app.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite") return; // the number is the provider's own
+        builder.ConfigureWarnings(w => w.Ignore(SqliteSchemaIgnored));
+    }
+
+    /// <summary>SqliteEventId.SchemaConfiguredWarning, by its number: Vetoable has no reference to the SQLite provider.</summary>
+    private static readonly Microsoft.Extensions.Logging.EventId SqliteSchemaIgnored =
+        new(30000, "Microsoft.EntityFrameworkCore.Model.Validation.SchemaConfiguredWarning");
 
     /// <summary>
     /// When Vetoable's tables exist, their stamp must be this version's: an older one is upgraded (ADR 0025) unless the host

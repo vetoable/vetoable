@@ -227,11 +227,14 @@ public class NetGuardTests : IDisposable
         await Refused(shop, "net.tcp_ip");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         await Task.WhenAll(Enumerable.Range(0, 50).Select(async _ => { using var c = new TcpClient(); await c.ConnectAsync(IPAddress.Loopback, _sink.Port); }));
-        await Task.Delay(300);
+        var connected = sw.Elapsed; // every connect returned: nothing waited for the parked thread
+        // A connect returns when the system has queued it; the server counts it when its accept loop gets there. Wait for the count
+        // itself, not for a fixed time (a loaded machine needs more than any fixed time).
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); _sink.Accepted < 50 && waited.Elapsed < TimeSpan.FromSeconds(30);) await Task.Delay(20);
         Assert.Equal(50, _sink.Accepted); // the test can fail: this server does count
         // The failure diagnostic heard these too, off any run (a test that sees a byte leave prints it).
         Assert.Matches(@"^ConnectStart 127\.0\.0\.1:\d+, run flow: no, own database: no, declared read: no$", NetGuard.LastSeen);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), sw.Elapsed.ToString());
+        Assert.True(connected < TimeSpan.FromSeconds(3), connected.ToString());
         await using var other = Shop(); // and other runs go on
         Assert.Equal(ChangeSetStatus.Pending, (await other.Vetoable.ProposeAsync(other.Actions.Call("net.outbox", new { }), Sam, InitiatorKind.Human)).Status);
     }
