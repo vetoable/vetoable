@@ -346,9 +346,13 @@ public class AllowListTests
     public async Task Rules_are_checked_with_real_time_at_apply_N8()
     {
         await using var h = new HardHost(autoApply: false);
-        h.Db(db => { db.Add(new BCoupon { Id = 1, ValidUntil = DateTimeOffset.UtcNow.AddMilliseconds(300) }); return db.SaveChanges(); });
+        // Long enough for the suggestion to be made on a slow machine (300 ms was not, on a Windows runner); then wait
+        // until the coupon has really expired, however long the suggestion took.
+        var validUntil = DateTimeOffset.UtcNow.AddSeconds(5);
+        h.Db(db => { db.Add(new BCoupon { Id = 1, ValidUntil = validUntil }); return db.SaveChanges(); });
         var cs = await h.Propose("coupon.use", new { id = 1 });
-        await Task.Delay(500);
+        Assert.True(DateTimeOffset.UtcNow < validUntil, "the suggestion took longer than the coupon lasts: the test proves nothing");
+        while (DateTimeOffset.UtcNow <= validUntil.AddMilliseconds(200)) await Task.Delay(50);
         await h.V.ApproveAsync(cs.Id, HardHost.Priya);
         var r = await h.V.ApplyAsync(cs.Id);
         Assert.Equal(ChangeSetStatus.Failed, r.Status);
