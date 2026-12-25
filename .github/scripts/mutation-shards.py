@@ -209,7 +209,7 @@ def score(reports_dir: str) -> None:
             failures.append(f"{project}: score {percent:.2f} is below the break score {cfg['break']}")
         if unstable:
             warnings.append(f"{project}: tests failed before any mutant in shard {', '.join(unstable)}. Stryker counts every "
-                            "mutant such a test reaches as killed, so this score may be too high; make those tests stable")
+                            "mutant such a test reaches as killed, so this score is not reliable; make those tests stable")
     print()
     for w in warnings:
         print(f"- WARNING {w}")
