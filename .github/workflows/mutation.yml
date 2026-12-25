@@ -53,6 +53,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ matrix.tests }}
           MORE: ${{ matrix.more }}
+          # 2 GiB of managed heap for each .NET process of this step (the value is hexadecimal). Some mutants of a loop
+          # never stop adding to a list; within seconds the test host took all 16 GB of the runner, and GitHub shut the
+          # runner down ("The runner has received a shutdown signal", twice for the shard with AuditVerifier.cs). With
+          # the limit the test host runs out of memory by itself, and the mutant counts as detected like any other that
+          # breaks its tests. Stryker and the test hosts stay under 1 GiB on mutants that behave.
+          DOTNET_GCHeapHardLimit: "80000000"
         # No --break-at here: a shard's score is not the project's. The score job compares the project's score with its
         # break score. shard.json records which files this job mutated, so the score job can prove no file was left out.
         run: |
