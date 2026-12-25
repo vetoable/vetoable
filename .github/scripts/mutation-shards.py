@@ -159,12 +159,14 @@ def check() -> None:
 def score(reports_dir: str) -> None:
     """Reads <reports dir>/stryker-<project>-<shard>/{shard.json, **/mutation-report.json} and prints a Markdown summary."""
     failures = []
+    warnings = []
     print("| project | mutants tested | killed | timeout | survived | no coverage | score | break |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|")
     for project, cfg in PROJECTS.items():
         ran: list[list[str]] = []
         counts: dict[str, int] = {}
         complete = True
+        unstable: list[str] = []
         everything = {repo_path(project, rel) for rel in source_files(project)}
         for number in range(1, cfg["shards"] + 1):
             folder = pathlib.Path(reports_dir) / f"stryker-{project}-{number}"
@@ -173,8 +175,11 @@ def score(reports_dir: str) -> None:
                 failures.append(f"{project}: shard {number}/{cfg['shards']} left no report (failed, timed out or cancelled)")
                 complete = False
                 continue
-            mine = json.loads((folder / "shard.json").read_text())["files"]
+            shard = json.loads((folder / "shard.json").read_text())
+            mine = shard["files"]
             ran.append(mine)
+            if shard.get("failingAtStart"):
+                unstable.append(f"{number}/{cfg['shards']} ({shard['failingAtStart']} failing)")
             # A report names every file of the project; the ones outside the shard are there as Ignored ("Removed by mutate
             # filter"). Count only the shard's own files, and refuse a report where one of them was filtered out after all.
             wanted = {repo_path(project, rel) for rel in mine}
@@ -202,7 +207,13 @@ def score(reports_dir: str) -> None:
         print(f"| {project} | {valid - uncovered} | {killed} | {timeout} | {survived} | {uncovered} | {shown} | {cfg['break']} |")
         if complete and percent < cfg["break"]:
             failures.append(f"{project}: score {percent:.2f} is below the break score {cfg['break']}")
+        if unstable:
+            warnings.append(f"{project}: tests failed before any mutant in shard {', '.join(unstable)}. Stryker counts every "
+                            "mutant such a test reaches as killed, so this score may be too high; make those tests stable")
     print()
+    for w in warnings:
+        print(f"- WARNING {w}")
+        print(f"::warning::{w}", file=sys.stderr)
     for f in failures:
         print(f"- FAILED {f}")
     sys.exit(1 if failures else 0)

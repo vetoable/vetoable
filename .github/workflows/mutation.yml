@@ -74,7 +74,12 @@ jobs:
           for f in "${files[@]}"; do args+=(--mutate "$f"); done
           "$RUNNER_TEMP/tools/dotnet-stryker" "${args[@]}" \
             --config-file ../stryker-config.yaml \
-            --reporter html --reporter json --reporter progress
+            --reporter html --reporter json --reporter progress | tee "$RUNNER_TEMP/stryker.log"
+          # Stryker goes on when tests fail before any mutant ("2 tests are failing"), and then counts every mutant such a
+          # test reaches as killed. Record how many there were: the score job says so next to the score.
+          failing=$(grep -oE '[0-9]+ tests are failing' "$RUNNER_TEMP/stryker.log" | grep -oE '^[0-9]+' | head -n 1 || true)
+          jq --argjson n "${failing:-0}" '.failingAtStart = $n' StrykerOutput/shard.json > "$RUNNER_TEMP/shard.json"
+          mv "$RUNNER_TEMP/shard.json" StrykerOutput/shard.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
