@@ -206,7 +206,8 @@ public class RowScopeReadTests
             Assert.DoesNotContain(via, Ids(page));
             Assert.Contains(inScope, Ids(page)); // the control: a person in scope sees a create
             Assert.Contains(visible, Ids(page));
-            Assert.DoesNotContain("3000", page.GetRawText());
+            // The hidden order's number as a value of its own: "3000" inside a time ("59.300043") or an id is not a leak.
+            Assert.DoesNotMatch(@"(?<![\w.\-])3000(?![\w\-])", page.GetRawText());
             foreach (var id in new[] { hidden, via })
             {
                 Assert.Equal(404, (await Get(shop, "priya", $"{P}/{id}")).Status);
