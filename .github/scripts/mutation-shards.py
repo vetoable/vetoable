@@ -5,15 +5,24 @@ was cancelled, so no score came out. Here each project's source files are dealt 
 one shard (Stryker --mutate <file> ...), and the last job adds the shards' reports up into the project's score and compares
 it with the project's break score. Every mutant of every file is tested every night: nothing is sampled or carried over.
 
-The shards are computed from the files on disk, largest first into the lightest shard, so a new file is in exactly one
+The shards are computed from the files on disk, heaviest first into the lightest shard, so a new file is in exactly one
 shard without anyone listing it. "check" proves that for the working tree; "score" proves it for what the jobs actually ran
 (each job records its file list next to its report) and fails if a shard's report is missing.
+
+A file's weight is the time its mutants take, in seconds, estimated from an earlier run and kept in
+tests/mutation-weights.json: a fixed time for each mutant plus a time for each test run it needs (Stryker runs, for each
+mutant, only the tests that reach it). Line counts do not say this: with equal line counts one EntityFrameworkCore shard took
+37 minutes and two ran past 120, because some files are reached by a few tests and the startup code by nearly all of them.
+A file the table does not know weighs its line count times the project's average. The table only decides which shard a file
+lands in; a stale table makes the shards uneven, it cannot drop a file. "weights" rewrites it from a night's reports
+(download the run's stryker-* artifacts into one folder).
 
 Usage, from the repository root:
   python3 -I .github/scripts/mutation-shards.py matrix                     the job matrix as JSON (one entry per shard)
   python3 -I .github/scripts/mutation-shards.py files <project> <shard>    that shard's files, relative to the project
   python3 -I .github/scripts/mutation-shards.py check                      every file in exactly one shard, or exit 1
   python3 -I .github/scripts/mutation-shards.py score <reports dir>        add up the reports; exit 1 below the break score
+  python3 -I .github/scripts/mutation-shards.py weights <reports dir>      rewrite tests/mutation-weights.json from reports
 """
 import json
 import os
@@ -23,6 +32,11 @@ import re
 import sys
 
 ROOT = pathlib.Path(".")
+WEIGHTS = ROOT / "tests" / "mutation-weights.json"
+# Measured on GitHub-hosted runners (run 51750067550): about 20 ms for one run of one test, and per mutant the time in the
+# project's "mutant_seconds" (more test projects to start, more seconds). SETUP_MINUTES: build, first test run, coverage.
+TEST_RUN_SECONDS = 0.02
+SETUP_MINUTES = 7
 
 # tests: the project's own test project, where Stryker runs. more: the other fast test projects that run the mutated code.
 # Matrix.Tests (Docker, slow) and E2E stay out; so does Mcp.Tests (its test hosts do not exit after a mutant times out, so they
@@ -31,25 +45,30 @@ ROOT = pathlib.Path(".")
 # break: the measured score minus 3, never below 70 (run 50150418246 on 1c11699: Core 86.19, Agent 76.33,
 # EntityFrameworkCore 71.92). Below it the night run fails and someone writes the missing tests. It is compared with the
 # project's score over all its shards, the same number one unsplit job would report.
-# shards: how many jobs the project's files are dealt into. Raise it when a shard comes near the job's timeout-minutes.
+# shards: how many jobs the project's files are dealt into. Raise it when a shard comes near the job's timeout-minutes
+# (first refresh the weights: an uneven split is cheaper to fix than one more job).
+# mutant_seconds: see TEST_RUN_SECONDS below.
 PROJECTS = {
     "Vetoable.Core": {
         "tests": "Vetoable.Core.Tests",
         "more": ["Vetoable.EntityFrameworkCore.Tests", "Vetoable.Agent.Tests", "Vetoable.AspNetCore.Tests"],
         "break": 83,
-        "shards": 4,
+        "shards": 7,
+        "mutant_seconds": 7,
     },
     "Vetoable.Agent": {
         "tests": "Vetoable.Agent.Tests",
         "more": ["Vetoable.AspNetCore.Tests"],
         "break": 73,
-        "shards": 1,
+        "shards": 2,
+        "mutant_seconds": 3.2,
     },
     "Vetoable.EntityFrameworkCore": {
         "tests": "Vetoable.EntityFrameworkCore.Tests",
         "more": ["Vetoable.Cli.Tests"],
         "break": 70,
-        "shards": 6,
+        "shards": 11,
+        "mutant_seconds": 1.3,
     },
 }
 
@@ -78,15 +97,24 @@ def repo_path(project: str, rel: str) -> str:
 
 
 def shards(project: str) -> list[list[str]]:
-    """The project's files dealt into its shards: largest file first, each into the shard with the fewest lines so far."""
+    """The project's files dealt into its shards: heaviest file first, each into the lightest shard so far."""
     count = PROJECTS[project]["shards"]
     bins: list[list[str]] = [[] for _ in range(count)]
-    lines = [0] * count
-    for rel, size in sorted(source_files(project).items(), key=lambda f: (-f[1], f[0])):
-        lightest = lines.index(min(lines))
+    load = [0] * count
+    for rel, weight in sorted(weights(project).items(), key=lambda f: (-f[1], f[0])):
+        lightest = load.index(min(load))
         bins[lightest].append(rel)
-        lines[lightest] += size
+        load[lightest] += weight
     return [sorted(b) for b in bins]
+
+
+def weights(project: str) -> dict[str, float]:
+    """Every source file of the project with its estimated seconds; an unmeasured file gets the average for its lines."""
+    lines = source_files(project)
+    measured = json.loads(WEIGHTS.read_text()).get(project, {}) if WEIGHTS.is_file() else {}
+    measured = {rel: seconds for rel, seconds in measured.items() if rel in lines}
+    per_line = sum(measured.values()) / sum(lines[rel] for rel in measured) if measured else 1.0
+    return {rel: measured.get(rel, count * per_line) for rel, count in lines.items()}
 
 
 def partition_errors(project: str, parts: list[list[str]]) -> list[str]:
@@ -119,9 +147,10 @@ def check() -> None:
     for project in PROJECTS:
         parts = shards(project)
         errors += partition_errors(project, parts)
-        sizes = source_files(project)
+        sizes = weights(project)
         for number, part in enumerate(parts, start=1):
-            print(f"{project} {number}/{len(parts)}: {len(part)} files, {sum(sizes[f] for f in part)} lines")
+            minutes = SETUP_MINUTES + sum(sizes[f] for f in part) / 60
+            print(f"{project} {number}/{len(parts)}: {len(part)} files, about {minutes:.0f} min")
     for e in errors:
         print(f"ERROR {e}")
     sys.exit(1 if errors else 0)
@@ -179,6 +208,29 @@ def score(reports_dir: str) -> None:
     sys.exit(1 if failures else 0)
 
 
+def measure(reports_dir: str) -> None:
+    """Rewrites the weights table from a night's reports. A file keeps its old weight if its shard left no report."""
+    table = json.loads(WEIGHTS.read_text()) if WEIGHTS.is_file() else {}
+    for project in PROJECTS:
+        known = source_files(project)
+        fresh = {rel: weight for rel, weight in table.get(project, {}).items() if rel in known}
+        for folder in sorted(pathlib.Path(reports_dir).glob(f"stryker-{project}-*")):
+            reports = sorted(folder.rglob("mutation-report.json"))
+            if not (folder / "shard.json").is_file() or len(reports) != 1:
+                continue
+            # Only the shard's own files: for the others the report lists fewer covering tests than their own shard runs.
+            mine = {repo_path(project, rel): rel for rel in json.loads((folder / "shard.json").read_text())["files"]}
+            for path, entry in json.loads(reports[0].read_text(encoding="utf-8-sig"))["files"].items():
+                path = posixpath.normpath(path.replace("\\", "/"))
+                rel = next((r for own, r in mine.items() if path.endswith("/" + own)), None)
+                if rel in known:
+                    tested = [m for m in entry["mutants"] if m["status"] in ("Killed", "Survived", "Timeout")]
+                    runs = sum(len(m.get("coveredBy") or []) for m in tested)
+                    fresh[rel] = round(len(tested) * PROJECTS[project]["mutant_seconds"] + runs * TEST_RUN_SECONDS)
+        table[project] = dict(sorted(fresh.items()))
+    WEIGHTS.write_text(json.dumps({p: table[p] for p in PROJECTS}, indent=2) + "\n")
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["matrix"]:
@@ -189,5 +241,7 @@ if __name__ == "__main__":
         print("\n".join(shards(args[1])[int(args[2]) - 1]))
     elif len(args) == 2 and args[0] == "score":
         score(args[1])
+    elif len(args) == 2 and args[0] == "weights":
+        measure(args[1])
     else:
         sys.exit(__doc__)

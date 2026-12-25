@@ -13,6 +13,8 @@ permissions:
 # night after night, so no score came out. Now each project's source files are dealt into shards
 # (.github/scripts/mutation-shards.py: the projects, their test projects, break scores and shard counts are there), one job
 # mutates one shard, and the score job adds the shards up. Every mutant of every file is tested every night.
+# The cost is about 17 runner-hours a night (Core about 6.5 h in 7 jobs, EntityFrameworkCore about 9.5 h in 11, Agent about
+# 1 h in 2), each job about an hour against a limit of two.
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -33,6 +35,8 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      # 20 jobs, and the free plan runs at most 20 at once: 12 here leaves room for the jobs of pull requests.
+      max-parallel: 12
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
