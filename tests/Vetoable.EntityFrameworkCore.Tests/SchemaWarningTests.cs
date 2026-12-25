@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +31,11 @@ public class SchemaWarningTests
         connection.Open();
         var log = new Lines();
         var s = new ServiceCollection();
-        s.AddDbContext<CatalogDb>(o => o.UseSqlite(connection));
+        // Entity Framework says the warning when it builds a model and keeps the model for the whole process, so after any
+        // other test with CatalogDb there would be nothing to count. A memory cache of this test's own gives it a model of
+        // its own, built once here.
+        using var models = new MemoryCache(new MemoryCacheOptions());
+        s.AddDbContext<CatalogDb>(o => o.UseSqlite(connection).UseMemoryCache(models));
         s.AddScoped<CatalogActions>();
         s.AddSingleton<IVetoableAuthorizer>(new AllowAll());
         s.AddLogging(b => b.AddProvider(log));
