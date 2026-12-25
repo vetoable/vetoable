@@ -185,6 +185,7 @@ public class SchemaUpgradeTests
         await using var app = new Shop(useDatabase: use, seed: false, extra: s => { s.AddVetoablePackage(new FakePackage(2)); s.AddVetoablePackage(new GuidPackage(1)); },
             configureVetoable: v => v.Options = v.Options with { UpgradeTables = false });
         var script = await ScriptOf(app);
+        // The CREATE TABLE of a new package is written by EF Core, with the line ends of the machine it runs on.
         Assert.Equal(
             """
             -- Vetoable: upgrade the tables from schema version 8 to 8 and the tables of fake, gp.
@@ -204,7 +205,7 @@ public class SchemaUpgradeTests
             ALTER TABLE "fake_Notes" ADD COLUMN "Tag" TEXT NULL;
             COMMIT;
 
-            """.ReplaceLineEndings("\n"), script);
+            """.ReplaceLineEndings("\n"), script.ReplaceLineEndings("\n"));
         app.Query(db => { ScriptRig.Run(db, script); return 0; });
         Assert.Equal([("fake", 2), ("gp", 1)], app.Query(db => db.Set<PackageRow>().AsNoTracking().OrderBy(r => r.Id).ToList()).Select(r => (r.Id, r.Version)));
         Assert.True(app.Query(db => UpgradeRig.HasColumn(db, "fake_Notes", "Tag")));
