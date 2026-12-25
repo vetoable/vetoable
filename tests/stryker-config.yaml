@@ -1,9 +1,9 @@
 # Shared Stryker settings for the nightly mutation run (.github/workflows/mutation.yml). The test projects, the project to
-# mutate and the break score are per project and stay in the workflow.
+# mutate, the break score and the split into shards are per project and are in .github/scripts/mutation-shards.py.
 stryker-config:
   # Each mutant runs only the tests that reach it, so the slow AspNetCore tests run only for the code they touch.
   coverage-analysis: perTest
-  # At most 4 test hosts: the Mac is shared with the CI runner and a VM.
+  # At most 4 test hosts: a GitHub-hosted runner for a public repository has 4 cores.
   concurrency: 4
   # A mutant that loops forever is stopped after the test's normal time plus 10 s and counted as Timeout (killed).
   additional-timeout: 10000

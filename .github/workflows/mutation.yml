@@ -1,8 +1,7 @@
 name: mutation (nightly)
 
 on:
-  # 10:00 UTC: a quiet hour for pull requests. These jobs take hours, and at 03:00 UTC they held the queue
-  # while pull requests waited.
+  # 10:00 UTC: a quiet hour for pull requests.
   schedule:
     - cron: "0 10 * * *"
   workflow_dispatch:
@@ -10,32 +9,36 @@ on:
 permissions:
   contents: read
 
+# One Stryker job for all of Core or all of EntityFrameworkCore ran past 3 h on a GitHub-hosted runner and was cancelled
+# night after night, so no score came out. Now each project's source files are dealt into shards
+# (.github/scripts/mutation-shards.py: the projects, their test projects, break scores and shard counts are there), one job
+# mutates one shard, and the score job adds the shards up. Every mutant of every file is tested every night.
+# The cost is about 16.5 runner-hours a night (two measured runs: 990 and 973 minutes; Core about 6.5 h in 7 jobs,
+# EntityFrameworkCore about 9 h in 11, Agent under 1 h in 2), each job 20 to 96 minutes against a limit of 180.
 jobs:
-  stryker:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Every source file is in exactly one shard
+        run: python3 -I .github/scripts/mutation-shards.py check
+      - id: matrix
+        run: echo "matrix=$(python3 -I .github/scripts/mutation-shards.py matrix)" >> "$GITHUB_OUTPUT"
+
+  stryker:
+    needs: plan
+    name: stryker ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }}
+    runs-on: ubuntu-latest
+    # The same shard took 35 and 82 minutes in two runs, and the longest so far took 96 (runs 51771273484, 51784952211).
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      matrix:
-        # Each job lists the fast test projects that run the mutated code, its own first. Matrix.Tests (Docker, slow) and
-        # E2E stay out; so does Mcp.Tests (its test hosts do not exit after a mutant times out, so they pile up). For EF only
-        # EF.Tests and Cli.Tests: with AspNetCore.Tests the EF job ran past 2 h and left ~90 test hosts behind, and
-        # Agent.Tests had one host looping for hours. break: the measured score minus 3, never below 70
-        # (run 50150418246 on 1c11699: Core 86.19, Agent 76.33, EntityFrameworkCore 71.92). Core and Agent gave the same score
-        # in repeated runs; EF has one measurement on these tests, so its margin to 70 is not yet known to hold night after night.
-        include:
-          - project: Vetoable.Core
-            tests: tests/Vetoable.Core.Tests
-            more: Vetoable.EntityFrameworkCore.Tests Vetoable.Agent.Tests Vetoable.AspNetCore.Tests
-            break: 83
-          - project: Vetoable.Agent
-            tests: tests/Vetoable.Agent.Tests
-            more: Vetoable.AspNetCore.Tests
-            break: 73
-          - project: Vetoable.EntityFrameworkCore
-            tests: tests/Vetoable.EntityFrameworkCore.Tests
-            more: Vetoable.Cli.Tests
-            break: 70
+      # 20 jobs, and the free plan runs at most 20 at once: 12 here leaves room for the jobs of pull requests.
+      max-parallel: 12
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/runner-env
@@ -45,20 +48,59 @@ jobs:
       # Pinned: the unpinned install got a Stryker with no --threshold-break option (5.2.0 has --break-at), and every night run
       # failed on it from 09.12.
       - run: dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-stryker --version 5.2.0
-      - name: Stryker ${{ matrix.project }}
-        working-directory: ${{ matrix.tests }}
-        # Below the break score the night run fails and someone writes the missing tests. Stryker requires
-        # threshold-low >= break-at, so low is the break score too.
+      - name: Stryker ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.of }}
+        env:
+          PROJECT: ${{ matrix.project }}
+          SHARD: ${{ matrix.shard }}
+          TESTS: ${{ matrix.tests }}
+          MORE: ${{ matrix.more }}
+          # 2 GiB of managed heap for each .NET process of this step (the value is hexadecimal). Some mutants of a loop
+          # never stop adding to a list; within seconds the test host took all 16 GB of the runner, and GitHub shut the
+          # runner down ("The runner has received a shutdown signal", twice for the shard with AuditVerifier.cs). With
+          # the limit the test host runs out of memory by itself, and the mutant counts as detected like any other that
+          # breaks its tests. Stryker and the test hosts stay under 1 GiB on mutants that behave.
+          DOTNET_GCHeapHardLimit: "80000000"
+        # No --break-at here: a shard's score is not the project's. The score job compares the project's score with its
+        # break score. shard.json records which files this job mutated, so the score job can prove no file was left out.
         run: |
           set -euo pipefail
-          tests=(--test-project "$(basename "$PWD").csproj")
-          for t in ${{ matrix.more }}; do tests+=(--test-project "../$t/$t.csproj"); done
-          "$RUNNER_TEMP/tools/dotnet-stryker" --project ${{ matrix.project }}.csproj "${tests[@]}" \
+          mapfile -t files < <(python3 -I .github/scripts/mutation-shards.py files "$PROJECT" "$SHARD")
+          # Without a file list Stryker would mutate the whole project and call it this shard.
+          [ "${#files[@]}" -gt 0 ] || { echo "no files for $PROJECT shard $SHARD"; exit 1; }
+          cd "tests/$TESTS"
+          mkdir -p StrykerOutput
+          printf '%s\n' "${files[@]}" | jq -Rn '{files: [inputs]}' > StrykerOutput/shard.json
+          args=(--project "$PROJECT.csproj" --test-project "$TESTS.csproj")
+          for t in $MORE; do args+=(--test-project "../$t/$t.csproj"); done
+          for f in "${files[@]}"; do args+=(--mutate "$f"); done
+          "$RUNNER_TEMP/tools/dotnet-stryker" "${args[@]}" \
             --config-file ../stryker-config.yaml \
-            --break-at ${{ matrix.break }} --threshold-low ${{ matrix.break }} \
-            --reporter html --reporter json --reporter progress
+            --reporter html --reporter json --reporter progress | tee "$RUNNER_TEMP/stryker.log"
+          # Stryker goes on when tests fail before any mutant ("2 tests are failing"), and then counts every mutant such a
+          # test reaches as killed. Record how many there were: the score job says so next to the score.
+          failing=$(grep -oE '[0-9]+ tests are failing' "$RUNNER_TEMP/stryker.log" | grep -oE '^[0-9]+' | head -n 1 || true)
+          jq --argjson n "${failing:-0}" '.failingAtStart = $n' StrykerOutput/shard.json > "$RUNNER_TEMP/shard.json"
+          mv "$RUNNER_TEMP/shard.json" StrykerOutput/shard.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: stryker-${{ matrix.project }}
-          path: ${{ matrix.tests }}/StrykerOutput
+          name: stryker-${{ matrix.project }}-${{ matrix.shard }}
+          path: tests/${{ matrix.tests }}/StrykerOutput
+
+  # The night's result: one score per project over all its shards, compared with the project's break score. A shard that
+  # failed or timed out leaves no report, and then this job fails too instead of reporting a score over part of the code.
+  score:
+    needs: [plan, stryker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: stryker-*
+          path: reports
+      - name: Mutation score
+        run: |
+          set -o pipefail
+          python3 -I .github/scripts/mutation-shards.py score reports | tee -a "$GITHUB_STEP_SUMMARY"
