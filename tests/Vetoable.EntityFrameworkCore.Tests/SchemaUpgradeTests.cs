@@ -134,4 +134,80 @@ public class SchemaUpgradeTests
         }
         finally { Environment.SetEnvironmentVariable(VetoableUpgrade.ScriptVariable, null); if (File.Exists(file)) File.Delete(file); }
     }
+
+    private static async Task<string> ScriptOf(Shop app)
+    {
+        using var scope = app.Services.CreateScope();
+        return await VetoableUpgrade.ScriptAsync(scope.ServiceProvider.GetRequiredService<ShopDb>());
+    }
+
+    [Fact]
+    public async Task The_script_is_one_transaction_and_for_each_step_the_check_the_stamp_and_the_steps_statements()
+    {
+        await using var rig = await UpgradeRig.BuildAsync(6, new Databases().Fresh(OnSqlite.Provider.Sqlite));
+        await using var app = rig.Start(v => v.Options = v.Options with { UpgradeTables = false });
+        var script = await ScriptOf(app);
+        Assert.Equal(
+            """
+            -- Vetoable: upgrade the tables from schema version 6 to 8.
+            -- Run once, as one script, while no older instance of the app runs. It only adds columns and indexes and fills them;
+            -- it does not change the audit log. If the check at the top fails, nothing has been changed.
+            -- With the sqlite3 shell, put `.bail on` first.
+            BEGIN IMMEDIATE;
+            -- Check first: SELECT "Version" FROM "Schema" WHERE "Id" = 1; must say 6.
+            UPDATE "Schema" SET "Version" = 7 WHERE "Id" = 1 AND "Version" = 6;
+            ALTER TABLE "Audit" ADD COLUMN "HashVersion" INTEGER NOT NULL DEFAULT 1;
+            CREATE TABLE "AuditHeads" ("ChainId" TEXT NOT NULL, "Entries" INTEGER NOT NULL, "LastSeq" INTEGER NOT NULL, CONSTRAINT "PK_AuditHeads" PRIMARY KEY ("ChainId"));
+            INSERT INTO "AuditHeads" ("ChainId", "Entries", "LastSeq") SELECT "ChangeSetId", COUNT(*), MAX("Seq") FROM "Audit" GROUP BY "ChangeSetId";
+            CREATE INDEX "IX_AuditHeads_LastSeq" ON "AuditHeads" ("LastSeq");
+            -- Check first: SELECT "Version" FROM "Schema" WHERE "Id" = 1; must say 7.
+            UPDATE "Schema" SET "Version" = 8 WHERE "Id" = 1 AND "Version" = 7;
+            CREATE TABLE "ChangeSetInstructions" ("ChangeSetId" TEXT NOT NULL, "Source" TEXT NOT NULL, "InstructionId" TEXT NOT NULL, "Version" INTEGER NOT NULL, CONSTRAINT "PK_ChangeSetInstructions" PRIMARY KEY ("ChangeSetId", "Source", "InstructionId", "Version"));
+            INSERT INTO "ChangeSetInstructions" ("ChangeSetId", "Source", "InstructionId", "Version") SELECT DISTINCT c."Id", lower(json_extract(e.value, '$.Source')), lower(json_extract(e.value, '$.Id')), json_extract(e.value, '$.Version') FROM "ChangeSets" c, json_each(c."Json", '$.Origin.Instructions') e WHERE length(json_extract(e.value, '$.Source')) BETWEEN 1 AND 64 AND length(json_extract(e.value, '$.Id')) BETWEEN 1 AND 256 AND json_extract(e.value, '$.Source') NOT GLOB '*[^A-Za-z0-9._:-]*' AND json_extract(e.value, '$.Id') NOT GLOB '*[^A-Za-z0-9._:-]*';
+            CREATE INDEX "IX_ChangeSetInstructions_Source_InstructionId" ON "ChangeSetInstructions" ("Source", "InstructionId");
+            COMMIT;
+
+            """.ReplaceLineEndings("\n"), script);
+        Assert.Equal(6, UpgradeRig.Stamp(app)); // printing changed nothing
+        app.Query(db => { ScriptRig.Run(db, script); return 0; }); // the DBA runs it once
+        Assert.Equal(VetoableSchemaRow.Current, UpgradeRig.Stamp(app));
+        Assert.True(app.Query(db => UpgradeRig.HasColumn(db, "Audit", "HashVersion")));
+        Assert.Equal($"-- Vetoable's tables are at schema version {VetoableSchemaRow.Current}. Nothing to run.\n", await ScriptOf(app));
+    }
+
+    [Fact]
+    public async Task The_script_names_the_packages_whose_tables_it_makes_or_upgrades_and_does_each_under_its_own_check()
+    {
+        var use = new Databases().Fresh(OnSqlite.Provider.Sqlite);
+        // Version 1 of one package is in the database; the app now has its version 2 and a package the database has never seen.
+        await using var first = new Shop(useDatabase: use, extra: s => s.AddVetoablePackage(new FakePackage(1)));
+        await first.Services.GetRequiredService<IChangeSetStore>().ListAsync([ChangeSetStatus.Pending], 1, default);
+        await using var app = new Shop(useDatabase: use, seed: false, extra: s => { s.AddVetoablePackage(new FakePackage(2)); s.AddVetoablePackage(new GuidPackage(1)); },
+            configureVetoable: v => v.Options = v.Options with { UpgradeTables = false });
+        var script = await ScriptOf(app);
+        Assert.Equal(
+            """
+            -- Vetoable: upgrade the tables from schema version 8 to 8 and the tables of fake, gp.
+            -- Run once, as one script, while no older instance of the app runs. It only adds columns and indexes and fills them;
+            -- it does not change the audit log. If the check at the top fails, nothing has been changed.
+            -- With the sqlite3 shell, put `.bail on` first.
+            BEGIN IMMEDIATE;
+            -- Package gp: create its tables (schema version 1).
+            -- Check first: SELECT 1 FROM "Packages" WHERE "Id" = 'gp'; must return no row.
+            CREATE TABLE "gp_Things" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_gp_Things" PRIMARY KEY
+            );
+            INSERT INTO "Packages" ("Id", "Version") VALUES ('gp', 1);
+            -- Package fake: schema version 1 to 2.
+            -- Check first: SELECT "Version" FROM "Packages" WHERE "Id" = 'fake'; must say 1.
+            UPDATE "Packages" SET "Version" = 2 WHERE "Id" = 'fake' AND "Version" = 1;
+            ALTER TABLE "fake_Notes" ADD COLUMN "Tag" TEXT NULL;
+            COMMIT;
+
+            """.ReplaceLineEndings("\n"), script);
+        app.Query(db => { ScriptRig.Run(db, script); return 0; });
+        Assert.Equal([("fake", 2), ("gp", 1)], app.Query(db => db.Set<PackageRow>().AsNoTracking().OrderBy(r => r.Id).ToList()).Select(r => (r.Id, r.Version)));
+        Assert.True(app.Query(db => UpgradeRig.HasColumn(db, "fake_Notes", "Tag")));
+        Assert.Equal($"-- Vetoable's tables are at schema version {VetoableSchemaRow.Current}. Nothing to run.\n", await ScriptOf(app));
+    }
 }
