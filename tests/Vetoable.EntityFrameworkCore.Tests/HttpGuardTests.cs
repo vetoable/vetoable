@@ -8,7 +8,7 @@ namespace Vetoable.EntityFrameworkCore.Tests;
 /// <summary>A tiny local server that counts what reached it.</summary>
 public sealed class CountingServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     public int Hits;
     public string Url { get; }
 
@@ -16,10 +16,18 @@ public sealed class CountingServer : IDisposable
     /// <param name="redirectTo">Answers every request with 302 to this URL instead.</param>
     public CountingServer(string host = "127.0.0.1", string? redirectTo = null)
     {
-        var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); var port = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
-        Url = $"http://{host}:{port}/";
-        _listener.Prefixes.Add(Url);
-        _listener.Start();
+        // A free port is found by taking one and letting it go, so another process can take it before this listener does
+        // ("Address already in use" when two test runs share the machine). Then another port is tried.
+        for (var attempt = 1; ; attempt++)
+        {
+            var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); var port = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop();
+            var listener = new HttpListener();
+            listener.Prefixes.Add($"http://{host}:{port}/");
+            try { listener.Start(); }
+            catch (HttpListenerException) when (attempt < 20) { listener.Close(); continue; }
+            (_listener, Url) = (listener, $"http://{host}:{port}/");
+            break;
+        }
         _ = Task.Run(async () =>
         {
             while (_listener.IsListening)
