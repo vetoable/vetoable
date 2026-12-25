@@ -54,9 +54,9 @@ public class StampedClockTests
     [Fact]
     public void A_time_that_does_not_exist_in_the_apps_zone_is_refused_not_an_error()
     {
-        // Clocks in Toronto went from 02:00 to 03:00 on 8 March 2026: 02:30 was never on a wall there.
-        var toronto = TimeZoneInfo.FindSystemTimeZoneById("America/Toronto");
-        var ok = Time(new DateTimeOffset(2026, 3, 8, 7, 30, 0, TimeSpan.Zero), toronto);
+        // Clocks in New York went from 02:00 to 03:00 on 8 March 2026: 02:30 was never on a wall there.
+        var newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var ok = Time(new DateTimeOffset(2026, 3, 8, 7, 30, 0, TimeSpan.Zero), newYork);
         Assert.False(ok("2026-03-08T02:30:00.0000000"));
         Assert.True(ok("2026-03-08T03:30:00.0000000"));   // 07:30 UTC, in daylight time
     }
