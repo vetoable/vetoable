@@ -149,6 +149,28 @@ public class PackageSeamTests
     [InlineData("UPDATE `pro_Lessons` SET `Tag` = 'a' WHERE `Tag` IS NULL")]
     public void The_statements_a_step_really_needs_pass(string sql) => Assert.Null(PackageTables.WhyRefused("pro", sql));
 
+    [Theory]
+    [InlineData("ALTER TABLE pro_x ADD a int NULL; ALTER TABLE pro_x ADD b int NULL", "a step is one statement at a time (no \";\")")]
+    [InlineData("ALTER TABLE pro_x ADD a int NULL -- for later", "a step has no SQL comments")]
+    [InlineData("/* for later */ ALTER TABLE pro_x ADD a int NULL", "a step has no SQL comments")]
+    [InlineData("ALTER TABLE pro_x ADD a int NULL */", "a step has no SQL comments")]
+    [InlineData("drop table pro_x", "it has 'drop', which a step never does")]
+    [InlineData("SELECT 1", "a step only creates tables and indexes, alters tables, inserts or updates")]
+    [InlineData("INSERT INTO pro_x (i) SELECT i into pro_y FROM pro_z", "it has a second INTO, which would write to another table")]
+    [InlineData("update pro_x set i = 1 output inserted.i Into pro_y", "it has 'output', which a step never does")]
+    [InlineData("UPDATE pro_x SET i = (SELECT 1 INTO pro_y)", "it has a second INTO, which would write to another table")]
+    [InlineData("UPDATE Orders SET Status = 'x'", "its table 'Orders' is not one of the package's ('pro_<Name>')")]
+    [InlineData("ALTER TABLE [dbo].[Orders] ADD [Tag] nvarchar(50) NULL", "its table 'Orders' is not one of the package's ('pro_<Name>')")]
+    [InlineData("INSERT INTO pro_x SELECT * FROM \"vetoable\".\"audit\"", "it names 'Audit', a table of Vetoable's core")]
+    [InlineData("UPDATE pro_x SET i = (SELECT COUNT(*) FROM changesets)", "it names 'ChangeSets', a table of Vetoable's core")]
+    public void A_refused_statement_is_told_which_rule_it_broke(string sql, string why) => Assert.Equal(why, PackageTables.WhyRefused("pro", sql));
+
+    [Theory]
+    [InlineData("insert into pro_x (i) select i from pro_z")]                 // its own "into" is the target, in any case
+    [InlineData("UPDATE PRO_x SET i = 1")]                                    // the package's prefix in any case
+    [InlineData("UPDATE pro_Audits SET i = 1 WHERE Outboxes IS NULL")]        // a core table's name inside a longer word is another name
+    public void A_rule_is_not_broken_by_the_case_of_a_word_or_by_a_name_that_only_contains_a_core_tables(string sql) => Assert.Null(PackageTables.WhyRefused("pro", sql));
+
     [Fact]
     public void A_core_event_never_looks_like_a_package_entry_and_a_package_entry_moves_no_version()
     {
