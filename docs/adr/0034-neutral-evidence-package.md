@@ -1,6 +1,7 @@
 # ADR 0034: Vetoable.Evidence, the neutral evidence package for adapters on .NET Framework and EF6
 
-Status: accepted (2026-12-23) as step 1 of the owner's order for old .NET and other languages (22.12.2026). Additive: no public
+Status: accepted (2026-12-23) as step 1 of the owner's order for old .NET and other languages (22.12.2026); its five open points
+were settled by the owner's decisions of 2027-01-01 ([below](#the-owners-decisions-2027-01-01)). Additive: no public
 behaviour changes, no schema change, no seam number raised ([ADR 0026](0026-free-core-and-pro.md) point 33). Amends the lists of
 [ADR 0031](0031-packages-that-need-no-adapter.md): `Vetoable.Evidence` is neutral and sits below `Vetoable.Abstractions`.
 
@@ -45,11 +46,11 @@ fingerprint and audit hash with the three new ones). `tests/PublicSurface` now l
 blocks moved to `Vetoable.Evidence.txt` line for line.
 
 The internal helpers stay internal (ADR 0031 §6: short names in an imported namespace; the formats are the contract, not the C#),
-and `Vetoable.Evidence` grants its internals to exactly the assemblies `Vetoable.Core` granted. **Owner decision pending:** an
-adapter in another repository cannot call `AuditPayload.Proposed`, `.Decision` or `.Applied`, which it needs to write the payloads
-of ADR 0029 §5. Either they become public under a prefixed name, or the adapter is granted internals by name (a grant is intent,
-not a lock: ADR 0031 §6). Step 4 of the order ("propose and apply as steps") is where this is settled; until then the payload
-text is specified by ADR 0029 and pinned by its vectors.
+and `Vetoable.Evidence` grants its internals to exactly the assemblies `Vetoable.Core` granted. An adapter needs `AuditPayload.Proposed`, `.Decision` and `.Applied` to write
+the payloads of ADR 0029 §5. **The owner's decision (2027-01-01, point 1 below):** they stay internal, and an adapter's assembly is
+granted the internals by name when that adapter exists, at step 4 of the order ("propose and apply as steps"). A grant is intent,
+not a lock (ADR 0031 §6). No grant is written for an assembly that does not exist; until then the payload text is specified by
+ADR 0029 and pinned by its vectors.
 
 New public API (each line in `tests/PublicSurface/Vetoable.Evidence.txt`):
 
@@ -107,9 +108,29 @@ before the chain moves, so its row lock (a transition's compare-and-swap) is hel
 writer's statements are plain ADO.NET: an EF6 adapter's command interception does not see them, so they need no announcing to
 its guard, and a guard on the raw connection must let them through.
 
-Not in the writer, on purpose: the apply claim of ADR 0032 (the host's runner holds it; an adapter that applies must be the only
-runner of that suggestion, which step 3 settles), the store's own run-guard bookkeeping, and the startup health notes about keys
+Not in the writer, on purpose: the apply claim of ADR 0032 (the host's runner holds it; the limit this leaves is point 5 of the
+owner's decisions below), the store's own run-guard bookkeeping, and the startup health notes about keys
 too long for the record index (the row is still written, as in the EF Core store).
+
+## The owner's decisions (2027-01-01)
+
+Five points this ADR left open, each accepted by the owner as proposed:
+
+1. **The audit payload helpers stay internal.** `AuditPayload.Proposed`, `.Decision` and `.Applied` are not made public. An
+   adapter's assembly is granted the internals of `Vetoable.Evidence` by name when that adapter exists (step 4 of the order).
+   Nothing is granted now: there is no such assembly yet, and the list in `Vetoable.Evidence.csproj` is the one `Vetoable.Core` had.
+2. **`System.Text.Json` 10.0.16 is the lower bound of the netstandard2.0 build** (§1). The net10.0 build has it in the box.
+3. **`ChangeSetPageQuery` and `ChangeSetCursor` live in `Vetoable.Evidence`**, with type forwards from `Vetoable.Abstractions`
+   (§2): the writer needs the instruction-index rule the first one holds.
+4. **The names are accepted:** `EvidenceTableWriter`, `VetoableSqlDialect`, `DiffValueText`.
+5. **The writer has no apply claim, and for the preview that is a limit, not a gap to close here.** In plain words: a suggestion
+   that is applied through `EvidenceTableWriter` must be applied by one process only. The writer does not take the claim of
+   [ADR 0032](0032-one-apply-runner.md) and does not look at one that the host's runner holds, so nothing in it makes two
+   processes take turns. If two do apply the same suggestion at once, the compare-and-swap on its version lets one of them
+   record Applied; the other gets `false` from `TryUpdateAsync` and must roll back its transaction, which takes its data change
+   with it. What either of them did outside that transaction (a direct side effect) has happened. The host must therefore not
+   run its own apply (auto-apply, the background apply, a person pressing Apply) for suggestions an adapter applies. The same
+   limit is in the XML documentation of `EvidenceTableWriter` and in [Limits](../limits.md#approvals-and-apply).
 
 ## How it is kept
 

@@ -16,6 +16,12 @@ namespace Vetoable;
 /// transaction of the app's own data change, so the data, the Applied entry and the outbox rows commit together or not at all.
 /// It does not create or upgrade the tables (the host does, ADR 0025) and refuses a schema it was not written for.
 /// </para>
+/// <para>
+/// Limit (preview): the writer has no apply claim (ADR 0032). A suggestion applied through it must be applied by one process
+/// only: the writer does not take a claim and does not look at one the host's runner holds. If two processes apply the same
+/// suggestion at once, one records Applied; the other gets false from <see cref="TryUpdateAsync"/> and must roll back its
+/// transaction. What either did outside that transaction has happened.
+/// </para>
 /// </summary>
 public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
 {

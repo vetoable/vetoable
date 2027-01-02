@@ -297,6 +297,12 @@ verified only as far as its chains and suggestions go.
   built-in one only when it passes that interface through ([extending](extending.md)). Without it two applies of one
   suggestion can overlap: the rows are still applied once, the method can run in both. With background work on, Vetoable
   warns about such a store at startup and on the settings page.
+- **An adapter that writes through `EvidenceTableWriter` takes no claim** (`Vetoable.Evidence`, preview). A suggestion applied
+  that way must be applied by one process only: the writer does not take the claim above and does not look at one the host's
+  runner holds. If two processes apply the same suggestion at once, one of them records Applied; the other gets `false`, must
+  roll back its transaction, and its data change goes with it. What either did outside that transaction has happened. Do not
+  let the host apply (auto-apply, the background apply, a press on Apply) what an adapter applies
+  ([ADR 0034](adr/0034-neutral-evidence-package.md)).
 - **"Busy, try again."** When an apply fails for a passing reason and the database then also refuses the write that records
   the attempt (a second deadlock), Vetoable tries that write a few more times. If it still cannot be written, nothing is: the
   suggestion stays approved and can be applied again, and the caller gets a 503 that says it is busy.
