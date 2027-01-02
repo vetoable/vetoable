@@ -10,8 +10,9 @@ namespace Vetoable;
 /// writes "R" differently (it tries 15 digits, then 17: 1/3 is "0.33333333333333331" there, "0.3333333333333333" on .NET 10), and
 /// the value-to-text rule must give one text on both, or one diff has two fingerprints. So the digits are worked out here with
 /// whole numbers, using neither the runtime's formatting nor its parsing: the fewest significant digits that read back as the same
-/// value, the nearest such number when there are several, laid out the way .NET 10 lays them out. PolyfillTests compares this
-/// with .NET 10 on edge cases and on random values, and the edge-case answers run on .NET Framework in CI's Windows job.
+/// value, the nearest such number when there are several, laid out the way .NET 10 lays them out. ValueTextTests compares this
+/// with .NET 10 on random values, and NumberTextVectorsTests with .NET 10's frozen answers for every power of two, its
+/// neighbours and the values at the edge of an interval, on .NET Framework too.
 /// </summary>
 internal static class RoundTripText
 {
@@ -51,26 +52,31 @@ internal static class RoundTripText
         // A midpoint itself parses to the value only when m is even (round half to even).
         var (above, below, inclusive) = (4 * (BigInteger)m + 2, 4 * (BigInteger)m - (narrowBelow ? 1 : 2), m % 2 == 0);
 
+        bool Inside(BigInteger c, int q)
+        {
+            var (lo, hi) = (Compare(c, q, below, k - 2), Compare(c, q, above, k - 2));
+            return (lo > 0 || inclusive && lo == 0) && (hi < 0 || inclusive && hi == 0);
+        }
+
+        // With each number of digits there are two candidates: the exact value cut off after that many digits, and that plus
+        // one in the last place. The nearer of the two is not always the one that reads back: just above a power of two the
+        // gap below is half the gap above, so the nearer one can lie below the interval while the other lies inside it. The
+        // first number of digits with a candidate inside wins; of two inside, the nearer to the exact value, and the even one
+        // when they are equally near.
         for (var digits = 1; digits <= maxDigits; digits++)
         {
-            var (c, q) = Round(exact, q0, length, digits);
-            var lo = Compare(c, q, below, k - 2);
-            var hi = Compare(c, q, above, k - 2);
-            if ((lo > 0 || inclusive && lo == 0) && (hi < 0 || inclusive && hi == 0)) return sign + Layout(c, q, scientificFrom);
+            var drop = length - digits;
+            if (drop <= 0) return sign + Layout(exact, q0, scientificFrom);
+            var divisor = BigInteger.Pow(10, drop);
+            var down = BigInteger.DivRem(exact, divisor, out var rest);
+            var (up, q) = (down + 1, q0 + drop);
+            var (downInside, upInside) = (Inside(down, q), Inside(up, q));
+            if (!downInside && !upInside) continue;
+            var half = (rest * 2).CompareTo(divisor);
+            var takeUp = downInside && upInside ? half > 0 || half == 0 && !down.IsEven : upInside;
+            return sign + Layout(takeUp ? up : down, q, scientificFrom);
         }
         throw new InvalidOperationException("No round-trip text found; a value of this type always has one.");
-    }
-
-    /// <summary>The exact value rounded to <paramref name="digits"/> significant digits, half to even: c · 10^q.</summary>
-    private static (BigInteger C, int Q) Round(BigInteger exact, int q0, int length, int digits)
-    {
-        var drop = length - digits;
-        if (drop <= 0) return (exact, q0);
-        var divisor = BigInteger.Pow(10, drop);
-        var c = BigInteger.DivRem(exact, divisor, out var rest);
-        var twice = rest * 2;
-        if (twice > divisor || twice == divisor && !c.IsEven) c += 1;
-        return (c, q0 + drop);
     }
 
     /// <summary>The sign of c·10^q − w·2^a, in whole numbers.</summary>

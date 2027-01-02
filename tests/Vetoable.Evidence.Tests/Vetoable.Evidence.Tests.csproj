@@ -44,6 +44,8 @@
   <ItemGroup>
     <!-- The frozen known answers of ADR 0029, the same files Vetoable.Core.Tests reads. -->
     <EmbeddedResource Include="..\Vetoable.Core.Tests\Vectors\*.json" LinkBase="Vectors" LogicalName="Vectors.%(Filename)%(Extension)" />
+    <!-- .NET 10's texts of the numbers a shortest-digits algorithm gets wrong first (NumberTextVectorsTests). -->
+    <EmbeddedResource Include="Vectors\number-text.txt" LogicalName="Vectors.number-text.txt" />
   </ItemGroup>
 
   <Target Name="CopyModernEvidence" AfterTargets="Build" Condition="'$(TargetFramework)' == 'net10.0'">

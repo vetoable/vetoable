@@ -98,5 +98,35 @@ public class ValueTextTests
         }
         Assert.True(watch.Elapsed < TimeSpan.FromMinutes(2), $"took {watch.Elapsed}");
     }
+
+    /// <summary>
+    /// Mantissas with few bits set, and their neighbours: powers of two and values beside them, where the gap below is half the
+    /// gap above and the nearest short number is not always the one that reads back. Every exponent, both signs.
+    /// </summary>
+    [Fact]
+    public void Random_doubles_and_floats_with_few_bits_set_are_written_as_net10_writes_them()
+    {
+        var random = new Random(3434);
+        var watch = Stopwatch.StartNew();
+        for (var i = 0; i < 300_000; i++)
+        {
+            long mantissa = 0;
+            for (var n = random.Next(0, 4); n > 0; n--) mantissa |= 1L << random.Next(52);
+            if (random.Next(4) == 0) mantissa = ~mantissa & 0xFFFFFFFFFFFFFL;             // few bits clear: just below a power of two
+            var bits = ((long)random.Next(0, 2047) << 52 | mantissa) + random.Next(-2, 3); // and the values beside it
+            if (random.Next(2) == 0) bits |= long.MinValue;
+            var d = BitConverter.Int64BitsToDouble(bits);
+            Assert.Equal(d.ToString("R", System.Globalization.CultureInfo.InvariantCulture), DiffValueText.Format(d));
+
+            var small = 0;
+            for (var n = random.Next(0, 4); n > 0; n--) small |= 1 << random.Next(23);
+            if (random.Next(4) == 0) small = ~small & 0x7FFFFF;
+            var bits32 = (random.Next(0, 255) << 23 | small) + random.Next(-2, 3);
+            if (random.Next(2) == 0) bits32 |= int.MinValue;
+            var f = BitConverter.Int32BitsToSingle(bits32);
+            Assert.Equal(f.ToString("R", System.Globalization.CultureInfo.InvariantCulture), DiffValueText.Format(f));
+        }
+        Assert.True(watch.Elapsed < TimeSpan.FromMinutes(3), $"took {watch.Elapsed}");
+    }
 #endif
 }
