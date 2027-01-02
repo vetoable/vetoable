@@ -369,6 +369,7 @@ jobs:
   # The unit tests on Windows (the packages are used there too): everything that needs no Linux container. The PostgreSQL and
   # SQL Server matrix (Testcontainers) and the browser tests stay on Linux. A Windows minute costs twice a Linux one while the
   # repository is private, so a pull request runs this only once the repository is public; a manual run always does.
+  # Vetoable.Evidence.Tests also targets net48 on Windows: the netstandard2.0 evidence rules run on .NET Framework here (ADR 0034).
   windows:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.repository.private == false)
     runs-on: windows-latest
@@ -386,7 +387,7 @@ jobs:
       - name: Unit tests (no Docker)
         run: |
           set -e
-          for t in Core Agent EntityFrameworkCore AspNetCore Blazor Mcp Analyzers Cli; do
+          for t in Core Evidence Agent EntityFrameworkCore AspNetCore Blazor Mcp Analyzers Cli; do
             dotnet test tests/Vetoable.$t.Tests -c Release --no-build --blame-hang-timeout 10m
           done
 

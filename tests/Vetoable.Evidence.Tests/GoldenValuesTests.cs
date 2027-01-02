@@ -57,7 +57,7 @@ public class GoldenValuesTests
         Assert.Equal("v2:2546f3a5ff66722019ad2277fb9b273a377ad2361c3c53f1bdb8b33c15f3e4be", DiffFingerprint.Compute(With("x\ud83dy")));
         Assert.Equal("v2:1e730447e8b6a788aab20ba255f305d6648bcd2cf38a336d93430aba09e04122", DiffFingerprint.Compute(With("x\ud83cy")));
         Assert.Equal(DiffFingerprint.Compute(With("x\ud83dy"), 1), DiffFingerprint.Compute(With("x\ud83cy"), 1)); // version 1 hashed both as U+FFFD
-        Assert.NotEqual(DiffFingerprint.Compute(With("é")), DiffFingerprint.Compute(With("é")));
+        Assert.NotEqual(DiffFingerprint.Compute(With("é")), DiffFingerprint.Compute(With("e\u0301")));
     }
 
     [Fact]

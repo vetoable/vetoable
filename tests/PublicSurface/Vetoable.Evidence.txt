@@ -206,6 +206,9 @@ static class Vetoable.DiffFingerprint
     static string Compute(Vetoable.Diff diff, int version)
     static string RecordCanonical(Vetoable.Diff diff)
     static string RecordOf(Vetoable.Diff diff)
+static class Vetoable.DiffValueText
+    static bool IsSupported(System.Type type)
+    static string? Format(object? value)
 sealed class Vetoable.EntityChange : System.IEquatable<Vetoable.EntityChange>
     .ctor(string Entity, string Key, Vetoable.ChangeKind Kind, System.Collections.Generic.IReadOnlyList<Vetoable.FieldChange> Fields)
     System.Collections.Generic.IReadOnlyList<Vetoable.FieldChange> Fields { get; init; }
