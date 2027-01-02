@@ -52,35 +52,18 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
           SHARD: ${{ matrix.shard }}
-          TESTS: ${{ matrix.tests }}
-          MORE: ${{ matrix.more }}
           # 2 GiB of managed heap for each .NET process of this step (the value is hexadecimal). Some mutants of a loop
           # never stop adding to a list; within seconds the test host took all 16 GB of the runner, and GitHub shut the
           # runner down ("The runner has received a shutdown signal", twice for the shard with AuditVerifier.cs). With
           # the limit the test host runs out of memory by itself, and the mutant counts as detected like any other that
           # breaks its tests. Stryker and the test hosts stay under 1 GiB on mutants that behave.
           DOTNET_GCHeapHardLimit: "80000000"
-        # No --break-at here: a shard's score is not the project's. The score job compares the project's score with its
-        # break score. shard.json records which files this job mutated, so the score job can prove no file was left out.
-        run: |
-          set -euo pipefail
-          mapfile -t files < <(python3 -I .github/scripts/mutation-shards.py files "$PROJECT" "$SHARD")
-          # Without a file list Stryker would mutate the whole project and call it this shard.
-          [ "${#files[@]}" -gt 0 ] || { echo "no files for $PROJECT shard $SHARD"; exit 1; }
-          cd "tests/$TESTS"
-          mkdir -p StrykerOutput
-          printf '%s\n' "${files[@]}" | jq -Rn '{files: [inputs]}' > StrykerOutput/shard.json
-          args=(--project "$PROJECT.csproj" --test-project "$TESTS.csproj")
-          for t in $MORE; do args+=(--test-project "../$t/$t.csproj"); done
-          for f in "${files[@]}"; do args+=(--mutate "$f"); done
-          "$RUNNER_TEMP/tools/dotnet-stryker" "${args[@]}" \
-            --config-file ../stryker-config.yaml \
-            --reporter html --reporter json --reporter progress | tee "$RUNNER_TEMP/stryker.log"
-          # Stryker goes on when tests fail before any mutant ("2 tests are failing"), and then counts every mutant such a
-          # test reaches as killed. Record how many there were: the score job says so next to the score.
-          failing=$(grep -oE '[0-9]+ tests are failing' "$RUNNER_TEMP/stryker.log" | grep -oE '^[0-9]+' | head -n 1 || true)
-          jq --argjson n "${failing:-0}" '.failingAtStart = $n' StrykerOutput/shard.json > "$RUNNER_TEMP/shard.json"
-          mv "$RUNNER_TEMP/shard.json" StrykerOutput/shard.json
+        # mutation-shards.py run: restores the test projects, runs Stryker on this shard's files and records them in
+        # StrykerOutput/shard.json, so the score job can prove no file was left out. An attempt in which Stryker dropped a test
+        # project, or in which tests failed before any mutant, is stopped at once and the shard starts again (three attempts):
+        # such a run would report a score over fewer tests than there are. If no attempt starts clean the job fails and the
+        # score job reports the night as unreliable, not as a low score.
+        run: python3 -I .github/scripts/mutation-shards.py run "$PROJECT" "$SHARD" "$RUNNER_TEMP/tools/dotnet-stryker"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -89,6 +72,8 @@ jobs:
 
   # The night's result: one score per project over all its shards, compared with the project's break score. A shard that
   # failed or timed out leaves no report, and then this job fails too instead of reporting a score over part of the code.
+  # A shard that never started clean, or that ran fewer tests than the others, makes its project "unreliable": the job fails
+  # with "UNRELIABLE, rerun" and exit code 2, and says nothing about the break score.
   score:
     needs: [plan, stryker]
     if: ${{ !cancelled() }}

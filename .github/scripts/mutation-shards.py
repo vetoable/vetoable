@@ -9,6 +9,12 @@ The shards are computed from the files on disk, heaviest first into the lightest
 shard without anyone listing it. "check" proves that for the working tree; "score" proves it for what the jobs actually ran
 (each job records its file list next to its report) and fails if a shard's report is missing.
 
+A score counts only if every shard ran every test. Two things broke that without failing anything (night of 2027-01-01, and
+unnoticed on earlier nights): Stryker's project analysis dropped a whole test project now and then and went on without its
+tests, so their mutants came out as "no coverage"; and Stryker goes on when tests fail before any mutant. "run" stops such an
+attempt at once and starts the shard again; a shard that never gets a clean start leaves no score, and "score" then says
+UNRELIABLE (rerun the night) instead of comparing a wrong number with the break score.
+
 A file's weight is the time its mutants take, in seconds, estimated from an earlier run and kept in
 tests/mutation-weights.json: a fixed time for each mutant plus a time for each test run it needs (Stryker runs, for each
 mutant, only the tests that reach it). Line counts do not say this: with equal line counts one EntityFrameworkCore shard took
@@ -21,7 +27,10 @@ Usage, from the repository root:
   python3 -I .github/scripts/mutation-shards.py matrix                     the job matrix as JSON (one entry per shard)
   python3 -I .github/scripts/mutation-shards.py files <project> <shard>    that shard's files, relative to the project
   python3 -I .github/scripts/mutation-shards.py check                      every file in exactly one shard, or exit 1
-  python3 -I .github/scripts/mutation-shards.py score <reports dir>        add up the reports; exit 1 below the break score
+  python3 -I .github/scripts/mutation-shards.py run <project> <shard> <dotnet-stryker>
+                                                                           mutate that shard; exit 1 if it never started clean
+  python3 -I .github/scripts/mutation-shards.py score <reports dir>        add up the reports; exit 1 below the break score,
+                                                                           exit 2 if the only trouble is an unreliable shard
   python3 -I .github/scripts/mutation-shards.py weights <reports dir>      rewrite tests/mutation-weights.json from reports
 """
 import json
@@ -29,6 +38,9 @@ import os
 import pathlib
 import posixpath
 import re
+import shutil
+import signal
+import subprocess
 import sys
 
 ROOT = pathlib.Path(".")
@@ -37,6 +49,9 @@ WEIGHTS = ROOT / "tests" / "mutation-weights.json"
 # project's "mutant_seconds" (more test projects to start, more seconds). SETUP_MINUTES: build, first test run, coverage.
 TEST_RUN_SECONDS = 0.02
 SETUP_MINUTES = 7
+# How many times "run" starts a shard before it gives up. An attempt is thrown away within its first minutes (before any
+# mutant is tested), so a second and third one cost little.
+ATTEMPTS = 3
 
 # tests: the project's own test project, where Stryker runs. more: the other fast test projects that run the mutated code.
 # Matrix.Tests (Docker, slow) and E2E stay out; so does Mcp.Tests (its test hosts do not exit after a mutant times out, so they
@@ -156,10 +171,109 @@ def check() -> None:
     sys.exit(1 if errors else 0)
 
 
+def stryker_once(args: list[str], cwd: pathlib.Path, test_projects: int) -> tuple:
+    """
+    One Stryker process: its exit code, why its result cannot count (None if it can), and the number of tests it found.
+    Stopped as soon as its own output shows that it dropped a test project or that tests fail before any mutant.
+
+    Stryker runs at debug verbosity only for one message, "Initial test run output": the names and messages of the tests that
+    failed, which it does not print otherwise. The other debug lines (one or more for every mutant) are not passed on.
+    """
+    proc = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                            start_new_session=True)  # its own process group: stopping it stops its builds and test hosts too
+    head = re.compile(r"^\[\d\d:\d\d:\d\d (\w{3})\] (.*)")
+    reason, tests, projects = None, None, None
+    initial_output: list[str] = []
+    shown = capturing = False
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        line = line.rstrip("\n")
+        record = head.match(line)
+        if record:
+            level, message = record.groups()
+            capturing = level == "DBG" and message.startswith("Initial test run output")
+            if capturing:
+                initial_output = []
+            shown = level != "DBG"
+        if capturing:
+            initial_output.append(line)
+        # A reporter's lines carry no level: they begin with a colour code or a status name.
+        if shown or (not record and (line.startswith("\x1b") or re.match(r"(Killed|Survived|Timeout|Errors):", line))):
+            print(line, flush=True)
+        if not record:
+            continue
+        if built := re.search(r"Building test project .* \(\d+/(\d+)\)$", message):
+            projects = int(built.group(1))
+            if projects != test_projects:
+                reason = (f"Stryker's project analysis kept {projects} of the {test_projects} test projects, so the tests of "
+                          "the others would not run")
+        elif found := re.match(r"Number of tests found: (\d+)", message):
+            tests = int(found.group(1))
+        elif failing := re.match(r"(\d+) tests are failing", message):
+            reason = f"{failing.group(1)} tests failed before any mutant:\n" + "\n".join(initial_output)[:8000]
+        if reason:
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+            break
+    proc.stdout.close()
+    code = proc.wait()
+    if reason is None and code == 0 and (tests is None or projects is None):
+        reason = "Stryker's output did not say how many test projects it built and how many tests it found (new wording?)"
+    return code, reason, tests
+
+
+def run(project: str, number: int, stryker: str) -> None:
+    """
+    Mutates one shard with Stryker, in the project's own test project folder, and writes StrykerOutput/shard.json next to the
+    report: the shard's files (so "score" can prove no file was left out), the number of tests, and what went wrong at a start.
+    """
+    cfg = PROJECTS[project]
+    files = shards(project)[number - 1]
+    if not files:  # without a file list Stryker would mutate the whole project and call it this shard
+        sys.exit(f"no files for {project} shard {number}")
+    test_projects = [cfg["tests"], *cfg["more"]]
+    # Restore first, one project after another. Stryker analyses the test projects in parallel; on a tree that was never
+    # restored every analysis fails, is repeated with a restore ("simulated build failed. Trying again with a nuget
+    # restore"), and those parallel restores of the same referenced projects now and then fail for one test project.
+    # Stryker then goes on without that project. On a restored tree the first analysis succeeds.
+    for name in test_projects:
+        subprocess.run(["dotnet", "restore", str(ROOT / "tests" / name / f"{name}.csproj")], check=True)
+    folder = ROOT / "tests" / cfg["tests"]
+    out = folder / "StrykerOutput"
+    args = [stryker, "--project", f"{project}.csproj", "--test-project", f"{cfg['tests']}.csproj"]
+    for name in cfg["more"]:
+        args += ["--test-project", f"../{name}/{name}.csproj"]
+    for rel in files:
+        args += ["--mutate", rel]
+    # No --break-at: a shard's score is not the project's. "score" compares the project's score with its break score.
+    args += ["--config-file", "../stryker-config.yaml", "--reporter", "html", "--reporter", "json", "--reporter", "progress",
+             "--verbosity", "debug"]
+    discarded: list[str] = []
+    code, reason, tests = 1, None, None
+    for attempt in range(1, ATTEMPTS + 1):
+        shutil.rmtree(out, ignore_errors=True)  # a stopped attempt's half-written output is not this shard's report
+        out.mkdir(parents=True)
+        code, reason, tests = stryker_once(args, folder, len(test_projects))
+        if reason is None:
+            break
+        discarded.append(reason)
+        first_line = reason.splitlines()[0]
+        print(f"::warning::{project} shard {number}: attempt {attempt} of {ATTEMPTS} does not count: {first_line}", flush=True)
+        print(reason, flush=True)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "shard.json").write_text(json.dumps(
+        {"files": files, "tests": tests, "discarded": discarded, "unreliable": reason}, indent=2) + "\n")
+    sys.exit(1 if reason else code)
+
+
 def score(reports_dir: str) -> None:
     """Reads <reports dir>/stryker-<project>-<shard>/{shard.json, **/mutation-report.json} and prints a Markdown summary."""
     failures = []
     warnings = []
+    unreliable = []
     print("| project | mutants tested | killed | timeout | survived | no coverage | score | break |")
     print("|---|---:|---:|---:|---:|---:|---:|---:|")
     for project, cfg in PROJECTS.items():
@@ -167,23 +281,40 @@ def score(reports_dir: str) -> None:
         counts: dict[str, int] = {}
         complete = True
         unstable: list[str] = []
+        tests_run: dict[int, int] = {}
         everything = {repo_path(project, rel) for rel in source_files(project)}
         for number in range(1, cfg["shards"] + 1):
             folder = pathlib.Path(reports_dir) / f"stryker-{project}-{number}"
             reports = sorted(folder.rglob("mutation-report.json"))
-            if not (folder / "shard.json").is_file() or len(reports) != 1:
+            if not (folder / "shard.json").is_file():
                 failures.append(f"{project}: shard {number}/{cfg['shards']} left no report (failed, timed out or cancelled)")
                 complete = False
                 continue
             shard = json.loads((folder / "shard.json").read_text())
             mine = shard["files"]
+            for attempt, why in enumerate(shard.get("discarded") or [], start=1):
+                if attempt < ATTEMPTS or not shard.get("unreliable"):  # the last one of a shard that gave up is reported below
+                    warnings.append(f"{project}: shard {number}/{cfg['shards']} was started again, attempt {attempt} did not "
+                                    f"count: {why}")
+            if shard.get("unreliable"):  # "run" gave up: no attempt started clean, so there is no report to count
+                unstable.append(f"shard {number}/{cfg['shards']}: {shard['unreliable']}")
+                ran.append(mine)
+                continue
+            if len(reports) != 1:
+                failures.append(f"{project}: shard {number}/{cfg['shards']} left no report (failed, timed out or cancelled)")
+                complete = False
+                continue
             ran.append(mine)
-            if shard.get("failingAtStart"):
-                unstable.append(f"{number}/{cfg['shards']} ({shard['failingAtStart']} failing)")
+            report = json.loads(reports[0].read_text(encoding="utf-8-sig"))
+            # Every test Stryker found is in the report, whether it reaches a mutant or not: the same number in every shard.
+            tests_run[number] = sum(len(entry["tests"]) for entry in (report.get("testFiles") or {}).values())
+            if shard.get("failingAtStart"):  # a report of a night before "run" existed: Stryker went on with failing tests
+                unstable.append(f"shard {number}/{cfg['shards']}: {shard['failingAtStart']} tests failed before any mutant")
+                continue
             # A report names every file of the project; the ones outside the shard are there as Ignored ("Removed by mutate
             # filter"). Count only the shard's own files, and refuse a report where one of them was filtered out after all.
             wanted = {repo_path(project, rel) for rel in mine}
-            for path, entry in json.loads(reports[0].read_text(encoding="utf-8-sig"))["files"].items():
+            for path, entry in report["files"].items():
                 path = posixpath.normpath(path.replace("\\", "/"))
                 if not entry["mutants"]:
                     continue
@@ -203,20 +334,29 @@ def score(reports_dir: str) -> None:
         # Stryker's own score: detected / (detected + undetected). Ignored and CompileError mutants are in neither.
         valid = killed + timeout + survived + uncovered
         percent = 100.0 * (killed + timeout) / valid if valid else 0.0
-        shown = f"{percent:.2f}" if complete else "incomplete"
+        # A shard that ran fewer tests than another lost a test project: its uncovered mutants are not uncovered.
+        most = max(tests_run.values(), default=0)
+        unstable += [f"shard {number}/{cfg['shards']}: ran {count} tests where other shards ran {most} (a test project was "
+                     "left out)" for number, count in sorted(tests_run.items()) if count != most]
+        shown = "unreliable" if unstable else f"{percent:.2f}" if complete else "incomplete"
         print(f"| {project} | {valid - uncovered} | {killed} | {timeout} | {survived} | {uncovered} | {shown} | {cfg['break']} |")
-        if complete and percent < cfg["break"]:
+        if complete and not unstable and percent < cfg["break"]:
             failures.append(f"{project}: score {percent:.2f} is below the break score {cfg['break']}")
-        if unstable:
-            warnings.append(f"{project}: tests failed before any mutant in shard {', '.join(unstable)}. Stryker counts every "
-                            "mutant such a test reaches as killed, so this score is not reliable; make those tests stable")
+        unreliable += [f"{project}: {u}" for u in unstable]
     print()
     for w in warnings:
-        print(f"- WARNING {w}")
-        print(f"::warning::{w}", file=sys.stderr)
+        print(f"- WARNING {w.splitlines()[0]}")
+        print(f"::warning::{w.splitlines()[0]}", file=sys.stderr)
+    # Not a verdict on the tests' strength: the numbers of that project are wrong or missing. Rerun the night; if the same
+    # tests fail again before any mutant, they are named here and in the shard's log.
+    for u in unreliable:
+        print(f"- UNRELIABLE, rerun: {u.splitlines()[0]}")
+        for more in u.splitlines()[1:]:
+            print(f"  {more}")
+        print(f"::error::UNRELIABLE, rerun: {u.splitlines()[0]}", file=sys.stderr)
     for f in failures:
         print(f"- FAILED {f}")
-    sys.exit(1 if failures else 0)
+    sys.exit(1 if failures else 2 if unreliable else 0)
 
 
 def measure(reports_dir: str) -> None:
@@ -250,6 +390,8 @@ if __name__ == "__main__":
         check()
     elif len(args) == 3 and args[0] == "files":
         print("\n".join(shards(args[1])[int(args[2]) - 1]))
+    elif len(args) == 4 and args[0] == "run":
+        run(args[1], int(args[2]), args[3])
     elif len(args) == 2 and args[0] == "score":
         score(args[1])
     elif len(args) == 2 and args[0] == "weights":
