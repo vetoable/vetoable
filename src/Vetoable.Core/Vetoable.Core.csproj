@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Vetoable.Abstractions\Vetoable.Abstractions.csproj" />
+    <!-- The fingerprint, the audit chain and the payload rules moved there (ADR 0034); named here, not only reached through Abstractions. -->
+    <ProjectReference Include="..\Vetoable.Evidence\Vetoable.Evidence.csproj" />
     <!-- ActionRegistry makes the action's service (ActivatorUtilities); VetoableDefaults reads the registrations (ADR 0031). -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <!-- The default authorizer reads its lists (Vetoable:Approvers, ...) from the configuration. -->

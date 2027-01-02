@@ -18,6 +18,8 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    <!-- Vetoable.Evidence on netstandard2.0 only (in the box on net10.0). 10.0.16: every lower 10.0.x has a high-severity advisory (NU1903). -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(MeaiAbstractionsVersion)" />
     <!-- MCP 2.4.1 itself needs Microsoft.Extensions.Logging.Abstractions and Hosting.Abstractions 10.0.14 (README). -->
     <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />

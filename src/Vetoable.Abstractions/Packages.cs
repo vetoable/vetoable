@@ -95,27 +95,6 @@ public static partial class VetoablePackageRules
     }
 }
 
-/// <summary>
-/// An entry a package writes into the audit chain (ADR 0026 §5.8): its event starts with the package id and a dot ("pro.LessonSwitchedOff").
-/// A core event never has a dot, so such an entry can never be taken for a decision, and it moves no version of a change set.
-/// </summary>
-public static class PackageAudit
-{
-    public const int MaxPayload = 4000;
-
-    public static bool IsPackageEvent(string auditEvent) => auditEvent.Contains('.', StringComparison.Ordinal);
-
-    /// <summary>The package id of an event ("pro" of "pro.LessonSwitchedOff"); null for a core event.</summary>
-    public static string? PackageOf(string auditEvent) => auditEvent.IndexOf('.') is var at and > 0 ? auditEvent[..at] : null;
-}
-
-/// <summary>What the audit chain's version count rules out: an entry that moves no version of a change set.</summary>
-public static class AuditEvents
-{
-    /// <summary>A question (ADR 0023) or an entry of a package (ADR 0026 point 8): in a change set's chain, but not one of its transitions.</summary>
-    public static bool MovesNoVersion(string auditEvent) => QuestionAudit.IsQuestion(auditEvent) || PackageAudit.IsPackageEvent(auditEvent);
-}
-
 /// <summary>The audit entry a package asks to have written: about a subject (a lesson, a rule, a change set), by an actor.</summary>
 /// <param name="SubjectId">The chain the entry joins: a change set's id, or any Guid the package keeps (its own row's).</param>
 public sealed record PackageAuditDraft(Guid SubjectId, string Event, string Actor, string PayloadJson, DateTimeOffset? AtUtc = null);

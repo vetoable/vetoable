@@ -1,0 +1,287 @@
+internals-visible-to Vetoable.Agent
+internals-visible-to Vetoable.AspNetCore
+internals-visible-to Vetoable.AspNetCore.Tests
+internals-visible-to Vetoable.Core
+internals-visible-to Vetoable.Core.Tests
+internals-visible-to Vetoable.EntityFrameworkCore
+internals-visible-to Vetoable.EntityFrameworkCore.Tests
+internals-visible-to Vetoable.Matrix.Tests
+sealed class Vetoable.ActionCall : System.IEquatable<Vetoable.ActionCall>
+    .ctor(string ActionName, string SignatureHash, string ArgumentsJson, Vetoable.ActionCategory Category = 0)
+    Vetoable.ActionCategory Category { get; init; }
+    string ActionName { get; init; }
+    string ArgumentsJson { get; init; }
+    string SignatureHash { get; init; }
+enum Vetoable.ActionCategory
+    DecisionAboutPerson = 2
+    Money = 1
+    Ordinary = 0
+sealed class Vetoable.Approval : System.IEquatable<Vetoable.Approval>
+    .ctor(string ApproverId, Vetoable.Decision Decision, System.DateTimeOffset AtUtc, string? Reason)
+    System.DateTimeOffset AtUtc { get; init; }
+    Vetoable.Decision Decision { get; init; }
+    bool SelfApprovalInDevelopment { get; init; }
+    string ApproverId { get; init; }
+    string? Fingerprint { get; init; }
+    string? Reason { get; init; }
+static class Vetoable.AuditChain
+    const int Current = 2
+    const string Genesis = "0000000000000000000000000000000000000000000000000000000000000000"
+    static bool Knows(int version)
+    static long? FindBreak(System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry> entries)
+    static string Hash(int version, string prevHash, long seq, Vetoable.AuditDraft d)
+    static string Hash(string prevHash, long seq, Vetoable.AuditDraft d)
+    static string HashedText(int version, string prevHash, long seq, Vetoable.AuditDraft d)
+    static string? Check(Vetoable.AuditEntry e, string prev, int prevVersion)
+    static string? Verify(Vetoable.ChangeSet cs, System.Collections.Generic.IReadOnlyList<Vetoable.AuditEntry> entries)
+sealed class Vetoable.AuditDraft : System.IEquatable<Vetoable.AuditDraft>
+    .ctor(System.Guid ChangeSetId, string Event, string ActorId, System.DateTimeOffset AtUtc, string PayloadJson)
+    System.DateTimeOffset AtUtc { get; init; }
+    System.Guid ChangeSetId { get; init; }
+    string ActorId { get; init; }
+    string Event { get; init; }
+    string PayloadJson { get; init; }
+static class Vetoable.AuditElement
+    const string Action = "action"
+    const string AppliedDiff = "appliedDiff"
+    const string Approvals = "approvals"
+    const string Author = "author"
+    const string CreatedAt = "createdAt"
+    const string Diff = "diff"
+    const string Expiry = "expiry"
+    const string Fingerprint = "fingerprint"
+    const string Initiator = "initiator"
+    const string ModelHash = "modelHash"
+    const string Origin = "origin"
+    const string RequiredApprovals = "requiredApprovals"
+    const string RevertOf = "revertOf"
+    const string Status = "status"
+    const string StoredCopy = "storedCopy"
+sealed class Vetoable.AuditEntry : System.IEquatable<Vetoable.AuditEntry>
+    .ctor(long Seq, System.Guid ChangeSetId, string Event, string ActorId, System.DateTimeOffset AtUtc, string PayloadJson, string PrevHash, string Hash)
+    System.DateTimeOffset AtUtc { get; init; }
+    System.Guid ChangeSetId { get; init; }
+    int HashVersion { get; init; }
+    long Seq { get; init; }
+    string ActorId { get; init; }
+    string Event { get; init; }
+    string Hash { get; init; }
+    string PayloadJson { get; init; }
+    string PrevHash { get; init; }
+static class Vetoable.AuditEvents
+    static bool MovesNoVersion(string auditEvent)
+sealed class Vetoable.AuditProblem : System.IEquatable<Vetoable.AuditProblem>
+    .ctor(string Code, System.Guid ChangeSetId, long? Seq, string Text)
+    System.Guid ChangeSetId { get; init; }
+    const string EntriesMissing = "entries-missing"
+    const string EntryChanged = "entry-changed"
+    const string EntryWithoutChange = "entry-without-change"
+    const string SuggestionChanged = "suggestion-changed"
+    const string UnknownEvent = "unknown-event"
+    const string UnknownVersion = "unknown-version"
+    const string VersionWentBack = "version-went-back"
+    long? Seq { get; init; }
+    string Code { get; init; }
+    string Text { get; init; }
+    string? Element { get; init; }
+enum Vetoable.ChangeKind
+    Added = 0
+    Deleted = 2
+    Modified = 1
+sealed class Vetoable.ChangeSet : System.IEquatable<Vetoable.ChangeSet>
+    .ctor()
+    System.Collections.Generic.IReadOnlyList<Vetoable.Approval> Approvals { get; init; }
+    System.DateTimeOffset? NextAttemptAtUtc { get; init; }
+    System.Guid? RevertOf { get; init; }
+    Vetoable.ChangeSetOrigin Origin { get; init; }
+    Vetoable.DataDifference? Moved { get; init; }
+    Vetoable.Diff? AppliedDiff { get; init; }
+    bool ApplyRequested { get; init; }
+    bool IsTrial { get; }
+    bool ReasonForPeopleOnly { get; init; }
+    int ApproveCount { get; }
+    int Attempts { get; init; }
+    required System.DateTimeOffset CreatedAtUtc { get; init; }
+    required System.DateTimeOffset ExpiresAtUtc { get; init; }
+    required System.Guid Id { get; init; }
+    required Vetoable.ActionCall Action { get; init; }
+    required Vetoable.ChangeSetStatus Status { get; init; }
+    required Vetoable.Diff Diff { get; init; }
+    required Vetoable.InitiatorKind Initiator { get; init; }
+    required Vetoable.Principal Author { get; init; }
+    required int RequiredApprovals { get; init; }
+    required long Version { get; init; }
+    required string Fingerprint { get; init; }
+    string? ModelHash { get; init; }
+    string? StatusReason { get; init; }
+sealed class Vetoable.ChangeSetCursor : System.IEquatable<Vetoable.ChangeSetCursor>
+    .ctor(System.DateTimeOffset CreatedAtUtc, System.Guid Id)
+    System.DateTimeOffset CreatedAtUtc { get; init; }
+    System.Guid Id { get; init; }
+    bool Hidden { get; init; }
+    static Vetoable.ChangeSetCursor Of(Vetoable.ChangeSet cs)
+sealed class Vetoable.ChangeSetEvent : System.IEquatable<Vetoable.ChangeSetEvent>
+    .ctor(string Id, string Type, System.Guid Subject, System.DateTimeOffset Time, string DataJson)
+    System.DateTimeOffset Time { get; init; }
+    System.Guid Subject { get; init; }
+    const string Source = "urn:vetoable"
+    long Version { get; }
+    static Vetoable.ChangeSetEvent For(Vetoable.ChangeSet cs, Vetoable.AuditDraft audit)
+    static Vetoable.ChangeSetEvent FromCloudEvent(string json)
+    static string TypeFor(string auditEvent)
+    string DataJson { get; init; }
+    string Id { get; init; }
+    string ToCloudEvent()
+    string Type { get; init; }
+sealed class Vetoable.ChangeSetOrigin : System.IEquatable<Vetoable.ChangeSetOrigin>
+    .ctor()
+    System.Collections.Generic.IReadOnlyList<Vetoable.InstructionRef> Instructions { get; init; }
+    System.Guid? CausedBy { get; init; }
+    bool IsNone { get; }
+    bool IsTrial { get; init; }
+    const string UnchangeableText = "Where a suggestion came from (its trial mark and the instructions it was made with) is set when it is made and cannot be changed."
+    static Vetoable.ChangeSetOrigin None { get; }
+    static bool Same(Vetoable.ChangeSetOrigin a, Vetoable.ChangeSetOrigin b)
+    string? RunId { get; init; }
+    string? Trigger { get; init; }
+sealed class Vetoable.ChangeSetPageQuery : System.IEquatable<Vetoable.ChangeSetPageQuery>
+    .ctor(System.Collections.Generic.IReadOnlyCollection<Vetoable.ChangeSetStatus> Statuses, int Limit, Vetoable.ChangeSetCursor? After = default, Vetoable.Principal? AuthorSubject = default, Vetoable.RecordRef? Record = default, System.DateTimeOffset? FromUtc = default, System.DateTimeOffset? ToUtc = default, System.Collections.Generic.IReadOnlyCollection<Vetoable.RecordRef>? AnyRecord = default, string? ActionName = default, string? AgentId = default, bool AgentsOnly = false, bool ExcludeTrial = false, string? InstructionSource = default, string? InstructionId = default)
+    System.Collections.Generic.IReadOnlyCollection<Vetoable.ChangeSetStatus> Statuses { get; init; }
+    System.Collections.Generic.IReadOnlyCollection<Vetoable.RecordRef>? AnyRecord { get; init; }
+    System.DateTimeOffset? FromUtc { get; init; }
+    System.DateTimeOffset? ToUtc { get; init; }
+    Vetoable.ChangeSetCursor? After { get; init; }
+    Vetoable.Principal? AuthorSubject { get; init; }
+    Vetoable.RecordRef? Record { get; init; }
+    bool AgentsOnly { get; init; }
+    bool ByInstruction { get; }
+    bool ExcludeTrial { get; init; }
+    bool KeepsByInstruction(Vetoable.ChangeSet cs)
+    const int MaxAnyRecord = 500
+    const int MaxInstructionId = 256
+    const int MaxInstructionSource = 64
+    int Limit { get; init; }
+    static bool IsIndexable(string source, string id)
+    static string Canonical(string s)
+    string? ActionName { get; init; }
+    string? AgentId { get; init; }
+    string? InstructionId { get; init; }
+    string? InstructionSource { get; init; }
+enum Vetoable.ChangeSetStatus
+    Applied = 2
+    Approved = 1
+    Expired = 5
+    Failed = 7
+    Pending = 0
+    Rejected = 3
+    Reverted = 8
+    Stale = 6
+    Withdrawn = 4
+sealed class Vetoable.DataDifference : System.IEquatable<Vetoable.DataDifference>
+    .ctor(string Kind, string Entity, string Key, bool AddedRow, string? Field = default, string? Proposed = default, string? Now = default)
+    bool AddedRow { get; init; }
+    string Entity { get; init; }
+    string Key { get; init; }
+    string Kind { get; init; }
+    string? Field { get; init; }
+    string? Now { get; init; }
+    string? Proposed { get; init; }
+enum Vetoable.Decision
+    Approve = 0
+    Reject = 1
+sealed class Vetoable.Diff : System.IEquatable<Vetoable.Diff>
+    .ctor(System.Collections.Generic.IReadOnlyList<Vetoable.EntityChange> Changes, System.Collections.Generic.IReadOnlyList<Vetoable.PlannedEffect> Effects)
+    System.Collections.Generic.IReadOnlyList<Vetoable.EntityChange> Changes { get; init; }
+    System.Collections.Generic.IReadOnlyList<Vetoable.PlannedEffect> Effects { get; init; }
+    System.Collections.Generic.IReadOnlyList<string> Declared { get; init; }
+    System.Collections.Generic.IReadOnlyList<string> Replay { get; init; }
+    bool IsEmpty { get; }
+    static Vetoable.Diff Empty { get; }
+static class Vetoable.DiffFingerprint
+    const int Current = 2
+    static bool Matches(Vetoable.Diff diff, string? fingerprint)
+    static int VersionOf(string? fingerprint)
+    static string Canonical(Vetoable.Diff diff)
+    static string Compute(Vetoable.Diff diff)
+    static string Compute(Vetoable.Diff diff, int version)
+    static string RecordCanonical(Vetoable.Diff diff)
+    static string RecordOf(Vetoable.Diff diff)
+sealed class Vetoable.EntityChange : System.IEquatable<Vetoable.EntityChange>
+    .ctor(string Entity, string Key, Vetoable.ChangeKind Kind, System.Collections.Generic.IReadOnlyList<Vetoable.FieldChange> Fields)
+    System.Collections.Generic.IReadOnlyList<Vetoable.FieldChange> Fields { get; init; }
+    Vetoable.ChangeKind Kind { get; init; }
+    bool? PlaceholderKey { get; init; }
+    string Entity { get; init; }
+    string Key { get; init; }
+    string? DisplayName { get; init; }
+sealed class Vetoable.FieldChange : System.IEquatable<Vetoable.FieldChange>
+    .ctor(string Field, string? Before, string? After)
+    string Field { get; init; }
+    string? After { get; init; }
+    string? Before { get; init; }
+    string? Ref { get; init; }
+enum Vetoable.InitiatorKind
+    Agent = 1
+    Event = 2
+    Human = 0
+sealed class Vetoable.InstructionRef : System.IEquatable<Vetoable.InstructionRef>
+    .ctor(string Source, string Id, int Version)
+    int Version { get; init; }
+    string Id { get; init; }
+    string Source { get; init; }
+static class Vetoable.PackageAudit
+    const int MaxPayload = 4000
+    static bool IsPackageEvent(string auditEvent)
+    static string? PackageOf(string auditEvent)
+sealed class Vetoable.PlannedEffect : System.IEquatable<Vetoable.PlannedEffect>
+    .ctor(string Kind, string Description, string PayloadJson = "{}")
+    string Description { get; init; }
+    string Kind { get; init; }
+    string PayloadJson { get; init; }
+sealed class Vetoable.Principal : System.IEquatable<Vetoable.Principal>
+    .ctor(string Id, string DisplayName, Vetoable.PrincipalKind Kind)
+    Vetoable.Principal Subject { get; }
+    Vetoable.Principal Via(Vetoable.Principal agent)
+    Vetoable.Principal? ActingAgent { get; }
+    Vetoable.Principal? Actor { get; init; }
+    Vetoable.PrincipalKind Kind { get; init; }
+    static Vetoable.Principal Agent(string id, string? name = default)
+    static Vetoable.Principal Customer(string id, string? name = default)
+    static Vetoable.Principal Human(string id, string? name = default)
+    string AuditId { get; }
+    string DisplayName { get; init; }
+    string Id { get; init; }
+enum Vetoable.PrincipalKind
+    Agent = 1
+    Customer = 3
+    Human = 0
+    Service = 2
+sealed class Vetoable.ProposeOptions : System.IEquatable<Vetoable.ProposeOptions>
+    .ctor()
+    System.Collections.Generic.IReadOnlyList<Vetoable.InstructionRef> Instructions { get; init; }
+    System.Guid? CausedBy { get; init; }
+    Vetoable.ChangeSetOrigin ToOrigin()
+    bool IsTrial { get; init; }
+    string? RunId { get; init; }
+    string? Trigger { get; init; }
+static class Vetoable.QuestionAudit
+    const string Answered = "Answered"
+    const string Asked = "Asked"
+    static bool IsQuestion(string auditEvent)
+static class Vetoable.RecordKey
+    static System.Collections.Generic.IReadOnlyList<string> Split(string key, int count)
+    static string Join(System.Collections.Generic.IReadOnlyList<string?> parts)
+sealed class Vetoable.RecordRef : System.IEquatable<Vetoable.RecordRef>
+    .ctor(string Entity, string Key)
+    const int MaxEntityLength = 128
+    const int MaxKeyLength = 512
+    override string ToString()
+    static System.Collections.Generic.IEnumerable<Vetoable.EntityChange> TooLong(Vetoable.ChangeSet cs)
+    static System.Collections.Generic.IReadOnlyList<Vetoable.RecordRef> Of(Vetoable.ChangeSet cs)
+    static Vetoable.RecordRef? Parse(string text)
+    static bool IsNotARecordYet(Vetoable.Diff diff, string entity, string key)
+    static bool IsNotARecordYet(Vetoable.EntityChange change)
+    string Entity { get; init; }
+    string Key { get; init; }
+class Vetoable.VetoableException : System.Exception
+    .ctor(string message)

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ADR 0034: the neutral evidence of Vetoable - the diff model, the fingerprint, the audit hash chain, the value-to-text rule and
+    the write side of the store over plain System.Data.Common - for netstandard2.0 (what .NET Framework 4.8 and an EF6 adapter
+    load) and net10.0 (what the rest of Vetoable uses, byte for byte the code it had before the move). No interface with a default
+    implementation lives here: .NET Framework cannot load one.
+  -->
+  <PropertyGroup>
+    <Description>The neutral evidence of Vetoable: the diff model, its fingerprint, the audit hash chain, the value-to-text rule and the write side of Vetoable's tables over System.Data.Common, for adapters on .NET Framework 4.8 (EF6) and modern .NET alike. Brought in by Vetoable.Abstractions; reference it directly only from an adapter.</Description>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <!-- C# 14 on both targets: the moved files compile unchanged, and the netstandard2.0 gaps are closed in Polyfills/. -->
+    <LangVersion>14</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Vetoable</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <!-- In the box on net10.0; on netstandard2.0 the package, at the lowest version Vetoable publishes for Microsoft packages. -->
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The same grants Vetoable.Core gives (ADR 0031 §6): the internal helpers moved here with their readers' grants. -->
+    <InternalsVisibleTo Include="Vetoable.Core" />
+    <InternalsVisibleTo Include="Vetoable.Agent" />
+    <InternalsVisibleTo Include="Vetoable.EntityFrameworkCore" />
+    <InternalsVisibleTo Include="Vetoable.AspNetCore" />
+    <InternalsVisibleTo Include="Vetoable.Core.Tests" />
+    <InternalsVisibleTo Include="Vetoable.EntityFrameworkCore.Tests" />
+    <InternalsVisibleTo Include="Vetoable.AspNetCore.Tests" />
+    <InternalsVisibleTo Include="Vetoable.Matrix.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -63,12 +63,3 @@ public interface IQuestionStore
     Task<IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, int>>> CountsAsync(IReadOnlyCollection<Guid> changeSetIds, CancellationToken ct);
 }
 
-/// <summary>The audit event a question writes (ADR 0023): its payload is {"questionId": ...}, never the text.</summary>
-public static class QuestionAudit
-{
-    public const string Asked = "Asked", Answered = "Answered";
-
-    /// <summary>A question's entry: in the chain, but it moves no version of the change set.</summary>
-    public static bool IsQuestion(string auditEvent) => auditEvent is Asked or Answered;
-
-}

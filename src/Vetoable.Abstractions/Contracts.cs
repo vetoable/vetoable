@@ -398,102 +398,6 @@ public static class StoreSource
     public static bool IsPerInstance(string sourceId) => sourceId.StartsWith(PerInstance, StringComparison.Ordinal);
 }
 
-/// <summary>Where the next page starts: after this ChangeSet in the newest-first order.</summary>
-public sealed record ChangeSetCursor(DateTimeOffset CreatedAtUtc, Guid Id)
-{
-    /// <summary>The position is a suggestion the reader may not see: a client never gets it in the clear.</summary>
-    public bool Hidden { get; init; }
-
-    public static ChangeSetCursor Of(ChangeSet cs) => new(cs.CreatedAtUtc, cs.Id);
-}
-
-/// <summary>
-/// A page of ChangeSets in these states; with <paramref name="AuthorSubject"/>, only the ones that subject asked for (an agent
-/// acting for them included); with <paramref name="Record"/>, only the ones that touch this record (ADR 0016 §1); with
-/// <paramref name="AnyRecord"/>, only the ones that touch at least one of these records; with <paramref name="FromUtc"/>
-/// (inclusive) and <paramref name="ToUtc"/> (exclusive), only the ones created in that window (ADR 0024 §1, the review record).
-/// <paramref name="ActionName"/> and <paramref name="AgentId"/> keep the ones of that action / made through that agent;
-/// <paramref name="AgentsOnly"/> the ones an agent made (not a person's own change); <paramref name="ExcludeTrial"/> leaves out trial suggestions (ADR 0026 §5.4).
-/// A custom <see cref="IChangeSetStore"/> should honour FromUtc, ToUtc, AnyRecord, ActionName, AgentId and AgentsOnly; the review record checks them again, so a
-/// store that ignores them is slow, not wrong. <see cref="InstructionSource"/> and <see cref="InstructionId"/> are different: a custom store that does not
-/// implement <see cref="IInstructionIndex"/> ignores them and answers wrongly, so they are honoured only through <see cref="ChangeSetPages.ListPageAsync"/>, which
-/// pages and filters in memory for such a store. Instructions compare ignoring case (ASCII, as the index stores them).
-/// </summary>
-public sealed record ChangeSetPageQuery(IReadOnlyCollection<ChangeSetStatus> Statuses, int Limit, ChangeSetCursor? After = null,
-    Principal? AuthorSubject = null, RecordRef? Record = null, DateTimeOffset? FromUtc = null, DateTimeOffset? ToUtc = null,
-    IReadOnlyCollection<RecordRef>? AnyRecord = null, string? ActionName = null, string? AgentId = null, bool AgentsOnly = false, bool ExcludeTrial = false,
-    string? InstructionSource = null, string? InstructionId = null)
-{
-    /// <summary>The longest source and id of an instruction the index holds (ADR 0026 point 31); a longer one is not indexed.</summary>
-    public const int MaxInstructionSource = 64, MaxInstructionId = 256;
-
-    /// <summary>
-    /// Whether an instruction's source and id can be in the index, the one rule C#, the upgrade step's SQL and verify all use: 1 to 64 and 1 to 256 characters, each a
-    /// letter or digit of ASCII or one of <c>. _ : -</c>. Plain ASCII, so a length and a case mean the same on every provider (no surrogate pairs, no collation).
-    /// The agent drops a part that is not (<c>AgentInstructions</c>), so nothing unindexable reaches an Origin.
-    /// </summary>
-    public static bool IsIndexable(string source, string id) =>
-        source.Length is >= 1 and <= MaxInstructionSource && id.Length is >= 1 and <= MaxInstructionId && IsToken(source) && IsToken(id);
-
-    private static bool IsToken(string s) => s.All(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '_' or ':' or '-');
-
-    /// <summary>How the index keeps a source or an id and how the filter compares: lower case (ASCII), so SQL Server's case-insensitive collations and the others agree.</summary>
-    public static string Canonical(string s) => s.ToLowerInvariant();
-
-    /// <summary>Whether the query asks for suggestions by an instruction they used (both parts, or none).</summary>
-    public bool ByInstruction => InstructionSource is not null || InstructionId is not null;
-
-    /// <summary>The suggestions this query's instruction filter keeps: the ones whose immutable Origin names that source and id (any version).</summary>
-    public bool KeepsByInstruction(ChangeSet cs) => !ByInstruction || (cs.Origin.Instructions ?? []).Any(i => string.Equals(i.Source, InstructionSource, StringComparison.OrdinalIgnoreCase) && string.Equals(i.Id, InstructionId, StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>The most records <see cref="AnyRecord"/> may hold: a provider's parameter limit is lower than a diff can be long.</summary>
-    public const int MaxAnyRecord = 500;
-}
-
-/// <summary>One record of the app: the entity as diffs name it and the key as diffs show it ("Order", "10249").</summary>
-public sealed record RecordRef(string Entity, string Key)
-{
-    /// <summary>Longer keys are not indexed (ADR 0016, written limits).</summary>
-    public const int MaxKeyLength = 512, MaxEntityLength = 128;
-
-    /// <summary>
-    /// The records a ChangeSet touches: rows of its diff that exist (a new row's "+n" is not a record yet) and every row of the
-    /// diff of its apply, with real keys. What the store indexes with every write of the ChangeSet.
-    /// </summary>
-    public static IReadOnlyList<RecordRef> Of(ChangeSet cs) =>
-        cs.Diff.Changes.Where(c => !IsNotARecordYet(c)).Concat(cs.AppliedDiff?.Changes ?? [])
-            .Select(c => new RecordRef(c.Entity, c.Key))
-            .Where(r => r.Key.Length <= MaxKeyLength && r.Entity.Length <= MaxEntityLength)
-            .Distinct().ToList();
-
-    /// <summary>
-    /// A row the change creates, under the "+n" the diff gives it until the database makes its key: what the diff's builder marked
-    /// (<see cref="EntityChange.PlaceholderKey"/>). Only for a diff stored before the mark existed is it read off the key, and then only a
-    /// created row can be one: a changed or deleted row is named by its real key, whatever that starts with (a phone number "+1 555…").
-    /// </summary>
-    public static bool IsNotARecordYet(EntityChange change) => change.PlaceholderKey ?? (change.Kind == ChangeKind.Added && change.Key.StartsWith('+'));
-
-    /// <summary>
-    /// The same question for a row named by entity and key (an effect's reference, a difference found at apply): the row of the diff
-    /// with that name answers. A name the diff has no row for is an existing record, whatever its key starts with.
-    /// </summary>
-    public static bool IsNotARecordYet(Diff diff, string entity, string key) =>
-        diff.Changes.FirstOrDefault(c => c.Entity == entity && c.Key == key) is { } change && IsNotARecordYet(change);
-
-    /// <summary>The rows of a ChangeSet that <see cref="Of"/> leaves out because their entity or key is too long to index.</summary>
-    public static IEnumerable<EntityChange> TooLong(ChangeSet cs) =>
-        cs.Diff.Changes.Concat(cs.AppliedDiff?.Changes ?? []).Where(c => c.Key.Length > MaxKeyLength || c.Entity.Length > MaxEntityLength);
-
-    /// <summary>"Order:10249" (the first colon splits: entity names have none); null when it is not that shape.</summary>
-    public static RecordRef? Parse(string text)
-    {
-        var colon = text.IndexOf(':');
-        return colon > 0 && colon < text.Length - 1 ? new RecordRef(text[..colon], text[(colon + 1)..]) : null;
-    }
-
-    public override string ToString() => $"{Entity}:{Key}";
-}
-
 /// <summary>
 /// Filters of the audit log (ADR 0016 §4). <see cref="ActorId"/> is a person: their own entries and the ones an agent wrote for
 /// them ("sam" and "sam via agent:x"). <see cref="FromUtc"/> is inclusive, <see cref="ToUtc"/> exclusive; <see cref="UpToSeq"/>
@@ -507,21 +411,6 @@ public sealed record AuditPageQuery(int Limit, long AfterSeq = 0, Guid? ChangeSe
         e.Seq > AfterSeq && (UpToSeq is not { } up || e.Seq <= up) && (ChangeSetId is not { } id || e.ChangeSetId == id)
         && (ActorId is null || e.ActorId == ActorId || e.ActorId.StartsWith(ActorId + " via ", StringComparison.Ordinal))
         && (FromUtc is not { } from || e.AtUtc >= from) && (ToUtc is not { } to || e.AtUtc < to);
-}
-
-/// <summary>Audit content before the store assigns Seq and the hash chain.</summary>
-/// <remarks>
-/// <see cref="AtUtc"/> is rounded down to whole microseconds here, the one place every writer passes through: the entry is hashed
-/// from this value and read back from the database, and PostgreSQL keeps microseconds while a Linux clock has 100 ns. A caller
-/// cannot forget the rounding, and the chain verifies on every provider.
-/// </remarks>
-public sealed record AuditDraft(Guid ChangeSetId, string Event, string ActorId, DateTimeOffset AtUtc, string PayloadJson)
-{
-    // Both paths round: the initializer (it writes the field directly, past the accessor) and the accessor, so
-    // `with { AtUtc = ... }` cannot skip it either.
-    public DateTimeOffset AtUtc { get; init => field = Micro(value); } = Micro(AtUtc);
-
-    static DateTimeOffset Micro(DateTimeOffset t) => new(t.Ticks - t.Ticks % 10, t.Offset);
 }
 
 /// <summary>The window (FromUtc inclusive, ToUtc exclusive) and filters of <see cref="IChangeSetStore.CountSuggestionsAsync"/>.</summary>
