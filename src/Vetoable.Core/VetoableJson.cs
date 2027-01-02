@@ -151,7 +151,7 @@ public sealed class VetoableJson
     internal static bool Flag(string where, bool attribute, bool? json) => Merge(where, attribute ? true : (bool?)null, json) ?? false;
 
     private static readonly HashSet<string> Product = new(StringComparer.Ordinal)
-        { "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.EntityFrameworkCore", "Vetoable.Mcp", "Vetoable.Agent", "Vetoable.AspNetCore", "Vetoable.Blazor" };
+        { "Vetoable.Evidence", "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.EntityFrameworkCore", "Vetoable.Mcp", "Vetoable.Agent", "Vetoable.AspNetCore", "Vetoable.Blazor" };
 
     /// <summary>Vetoable itself and the framework: their methods were not written to run at every proposal.</summary>
     private static bool NotTheApps(Assembly a) => a.GetName().Name is { } n

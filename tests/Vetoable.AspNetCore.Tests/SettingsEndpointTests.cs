@@ -583,6 +583,7 @@ public class SettingsEndpointTests
         Assert.Equal(("Given in code", "code", false), Said(g, "versions.json"));
         Assert.Equal(("Development", "appsettings", false), Said(g, "versions.environment"));
         Assert.Contains(Values(g, "versions.assemblies"), v => v.StartsWith("Vetoable.Core ", StringComparison.Ordinal));
+        Assert.Contains(Values(g, "versions.assemblies"), v => v.StartsWith("Vetoable.Evidence ", StringComparison.Ordinal)); // ADR 0034
         Assert.DoesNotContain("+", Said(g, "versions.library").Value); // no commit hash
         Assert.Matches(@"^\d+\.\d+", Said(g, "versions.library").Value);
 
