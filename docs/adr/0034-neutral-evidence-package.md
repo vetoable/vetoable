@@ -195,20 +195,28 @@ Five points this ADR left open, each accepted by the owner as proposed:
 
 ## Run on .NET Framework, and not verified
 
-Run (2027-01-02): CI's `windows` job (windows-latest, a pull request) ran `Vetoable.Evidence.Tests` on .NET Framework 4.8:
-82 tests, all passed, beside the 88 of the net10.0 target in the same job. The 82 are ADR 0029's frozen vectors, the four
-fingerprints of the EF6 spike, the fixed value texts with .NET 10's answers (doubles, floats, and four decimals: `86.40m`, `100m`,
-the smallest and the largest), the polyfills' fixed answers, and the writer's three tests on SQLite from the frozen schema file.
-The first run there found one thing: under a test runner's shadow copy Microsoft.Data.Sqlite does not find its native library
-on .NET Framework, so the test project turns shadow copying off.
+Run (2027-01-02): CI's `windows` job (windows-latest, on the pull request) ran `Vetoable.Evidence.Tests` on .NET Framework 4.8:
+85 tests, all passed, beside the 93 of the net10.0 target in the same job. The 85 are ADR 0029's frozen vectors, the four
+fingerprints of the EF6 spike, the fixed value texts with .NET 10's answers, .NET 10's frozen texts of 20 233 numbers
+(`number-text.txt`: doubles, floats and decimals, as listed above), the polyfills' fixed answers, and the writer's five tests
+on SQLite from the frozen schema file (its rows, a lost race and a rollback, the refused arguments, the due column, the
+schema stamp). Earlier runs there found two things: under a test runner's shadow copy Microsoft.Data.Sqlite does not find its
+native library on .NET Framework, so the test project turns shadow copying off; and the frozen schema file must keep its
+line endings on Windows.
 
 Not run on .NET Framework, so still not verified there:
 
-- The six tests that need .NET 10 to compare with: the 300 000 random doubles and floats against .NET 10's "R", and the
-  comparison of the two builds on random diffs, audit entries, values (random decimals among them), suggestions and written
-  rows. On .NET Framework the shortest-digits algorithm is proved on the fixed values only; it uses no runtime formatting.
-- `decimal` beyond the four fixed values and the vectors: it keeps the shared expression `d / 1.000…m`. .NET Core's decimal
-  division is a port of the same OLE Automation code, but that is read, not tried on .NET Framework across random values.
+- The eight tests that need .NET 10 to compare with: the random doubles and floats against .NET 10's "R" (two tests), the
+  check that the frozen file is what .NET 10 writes, and the comparison of the two builds on random diffs, audit entries,
+  values, suggestions and written rows (five tests). On .NET Framework the digits of a double or a float are proved on the
+  frozen numbers, not on random ones; the algorithm uses no runtime formatting, so it has no reason to differ there.
+- `decimal` beyond the frozen ones (every scale with zero, negative zero, trailing zeros and all 96 bits, and 2 000 random
+  values): it keeps the shared expression `d / 1.000…m`.
 - The writer under System.Data.SqlClient (instead of Microsoft.Data.SqlClient) and under older versions of Npgsql, and
   Microsoft.Data.Sqlite on .NET Framework inside a host that shadow-copies its assemblies (ASP.NET on IIS does).
-- `EvidenceWriterOnEveryProvider` (the writer's rows against the EF Core store's) runs on .NET 10 only.
+- `EvidenceWriterOnEveryProvider` and `WriterTriggerOnSqlServer` (the writer against the EF Core store, PostgreSQL and SQL
+  Server) run on .NET 10 only.
+- `SHA256.Create()` under the Windows FIPS policy, and .NET Framework versions before 4.8.
+- Two processes that really apply one suggestion at the same time through the writer: the limit of point 5 is read from
+  the code (a compare-and-swap on the version, no claim) and the lost race is tested one write after the other, not
+  concurrently.
