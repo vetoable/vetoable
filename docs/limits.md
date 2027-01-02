@@ -299,10 +299,18 @@ verified only as far as its chains and suggestions go.
   warns about such a store at startup and on the settings page.
 - **An adapter that writes through `EvidenceTableWriter` takes no claim** (`Vetoable.Evidence`, preview). A suggestion applied
   that way must be applied by one process only: the writer does not take the claim above and does not look at one the host's
-  runner holds. If two processes apply the same suggestion at once, one of them records Applied; the other gets `false`, must
-  roll back its transaction, and its data change goes with it. What either did outside that transaction has happened. Do not
-  let the host apply (auto-apply, the background apply, a press on Apply) what an adapter applies
+  runner holds; a write of its own ends such a claim. If two processes apply the same suggestion at once, one of them records
+  Applied; the other gets `false` and must roll back its transaction. Its data change goes with it only if the data was changed
+  in that same transaction; anything else it did has happened. Nothing in the tables keeps the host away: an approved
+  suggestion with apply requested is due for the host's background apply whoever wrote it. So do not let the host apply
+  (auto-apply, the background apply, a press on Apply) what an adapter applies
   ([ADR 0034](adr/0034-neutral-evidence-package.md)).
+- **`EvidenceTableWriter` enforces no rule of the lifecycle.** It writes the transition it is given: it does not check that
+  the status may change that way, that the approvals are enough, that the approver may approve, that the suggestion has not
+  expired, or that the fingerprint still matches. `ChangeSetService` checks those in the host, and its check before an
+  apply does not run in an adapter. The adapter is responsible for calling the writer only for what the host approved. The
+  writer refuses only arguments that do not belong together (another suggestion's entry or event, a skipped version, no
+  open transaction).
 - **"Busy, try again."** When an apply fails for a passing reason and the database then also refuses the write that records
   the attempt (a second deadlock), Vetoable tries that write a few more times. If it still cannot be written, nothing is: the
   suggestion stays approved and can be applied again, and the caller gets a 503 that says it is busy.
