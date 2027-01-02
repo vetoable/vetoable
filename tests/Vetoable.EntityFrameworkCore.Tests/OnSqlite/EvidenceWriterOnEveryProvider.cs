@@ -67,6 +67,36 @@ public class EvidenceWriterOnEveryProvider(Databases dbs)
         ];
     }
 
+    /// <summary>
+    /// Times as a real adapter has them: fractions of a second down to the microsecond (the precision every time of a suggestion
+    /// has: AuditDraft rounds its own down, and the host's clock gives no more), and offsets that are not UTC. Each database
+    /// keeps a time its own way (text with the offset on SQLite, UTC on PostgreSQL, datetimeoffset on SQL Server), and the hash
+    /// of an entry is over the time, so both stores must keep the same one. The suggestion's own times always carry an offset
+    /// here; the entries' times do when <paramref name="entriesInUtc"/> is false (an entry's time is AtUtc by name, and the EF
+    /// Core store on PostgreSQL refuses one that is not UTC; the writer turns it into UTC there).
+    /// </summary>
+    public static IReadOnlyList<Write> TimedWrites(bool entriesInUtc)
+    {
+        DateTimeOffset At(DateTimeOffset t) => entriesInUtc ? t.ToUniversalTime() : t;
+        var created = new DateTimeOffset(2026, 12, 23, 23, 59, 59, TimeSpan.FromHours(5.5)).AddTicks(9_876_540);  // 18:29:59.987654 UTC
+        var decided = new DateTimeOffset(2026, 12, 24, 1, 2, 3, TimeSpan.FromHours(-8)).AddTicks(10);              // the next day in UTC, one microsecond past the second
+        var applied = new DateTimeOffset(2026, 12, 24, 9, 2, 3, TimeSpan.Zero).AddTicks(4_560_000);
+        var first = Writes()[0].ChangeSet;
+        var late = first with
+        {
+            Id = Guid.Parse("0b6f2a7c-4e01-4c7e-9d10-5f0c2b1e8a43"), CreatedAtUtc = created, ExpiresAtUtc = created.AddDays(3).AddTicks(70),
+        };
+        var approval = new Approval("priya", Decision.Approve, decided, null) { Fingerprint = late.Fingerprint };
+        var approved = late with { Version = 2, Status = ChangeSetStatus.Approved, Approvals = [approval], ApplyRequested = true, NextAttemptAtUtc = decided.AddMinutes(1).AddTicks(30) };
+        var done = approved with { Version = 3, Status = ChangeSetStatus.Applied, AppliedDiff = Applied, NextAttemptAtUtc = null };
+        return
+        [
+            new(late, null, new AuditDraft(late.Id, "Proposed", late.Author.AuditId, At(created), AuditPayload.Proposed(late))),
+            new(approved, 1, new AuditDraft(late.Id, "Approved", "priya", At(decided), AuditPayload.Decision(approval))),
+            new(done, 2, new AuditDraft(late.Id, "Applied", "priya", At(applied.ToOffset(TimeSpan.FromHours(-3.5))), AuditPayload.Applied(late.Fingerprint, Applied))),
+        ];
+    }
+
     private static VetoableSqlDialect DialectOf(DbConnection c) => c.GetType().Name switch
     {
         "SqliteConnection" => VetoableSqlDialect.Sqlite,
@@ -144,6 +174,51 @@ public class EvidenceWriterOnEveryProvider(Databases dbs)
             Assert.Equal(ef, writer);
             Assert.Contains(writer, r => r.StartsWith("Outbox: ", StringComparison.Ordinal) && r.Contains("Kind=email", StringComparison.Ordinal));
             Assert.Single(writer, r => r.StartsWith("ChangeSetInstructions: ", StringComparison.Ordinal)); // two spellings of one instruction, and one that cannot be indexed
+        }
+    }
+
+    [Theory, MemberData(nameof(Databases.All), MemberType = typeof(Databases))]
+    public async Task Times_with_fractions_of_a_second_and_an_offset_are_stored_as_the_EF_Core_store_stores_them(Provider p)
+    {
+        // Entries in UTC on every database; entries with an offset too where the EF Core store takes them (not on PostgreSQL).
+        foreach (var entriesInUtc in p == Provider.Postgres ? new[] { true } : [true, false])
+        {
+            var (byEf, efConnect) = await Fresh(p);
+            var (byWriter, writerConnect) = await Fresh(p);
+            await using (byEf)
+            await using (byWriter)
+            {
+                var store = byEf.Services.GetRequiredService<IChangeSetStore>();
+                foreach (var w in TimedWrites(entriesInUtc))
+                {
+                    if (w.Expected is { } expected) Assert.True(await store.TryUpdateAsync(w.ChangeSet, expected, w.Audit, w.Events, default));
+                    else await store.InsertAsync(w.ChangeSet, w.Audit, w.Events, default);
+                    Assert.True(await WriteAsync(writerConnect, w));
+                    Assert.Equal(await Dump(efConnect), await Dump(writerConnect)); // after every write: the due time of the approved one too
+                }
+            }
+        }
+    }
+
+    [Theory, MemberData(nameof(Databases.All), MemberType = typeof(Databases))]
+    public async Task Times_the_writer_stored_are_the_times_the_host_reads_and_its_verify_finds_nothing(Provider p)
+    {
+        foreach (var entriesInUtc in new[] { true, false })
+        {
+            var (shop, connect) = await Fresh(p);
+            await using (shop)
+            {
+                var writes = TimedWrites(entriesInUtc);
+                foreach (var w in writes) Assert.True(await WriteAsync(connect, w));
+                var host = shop.Services.GetRequiredService<IChangeSetStore>();
+                var read = await host.GetAsync(writes[0].ChangeSet.Id, default);
+                Assert.Equal(writes[0].ChangeSet.CreatedAtUtc.UtcTicks, read!.CreatedAtUtc.UtcTicks);
+                Assert.Equal(writes[1].ChangeSet.Approvals[0].AtUtc.UtcTicks, read.Approvals[0].AtUtc.UtcTicks);
+                var verify = await AuditVerifier.VerifyAsync(host, read, default);
+                Assert.True(verify.Intact, string.Join("\n", verify.Problems.Select(x => x.Text)));
+                Assert.Equal(writes.Select(w => w.Audit.AtUtc.UtcTicks), (await host.GetAuditAsync(read.Id, default)).Select(e => e.AtUtc.UtcTicks));
+                Assert.Equal(9_876_540, writes[0].Audit.AtUtc.UtcTicks % TimeSpan.TicksPerSecond); // the fraction was really there
+            }
         }
     }
 

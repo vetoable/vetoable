@@ -5,8 +5,8 @@ namespace Vetoable.Evidence.Tests;
 
 /// <summary>
 /// ADR 0034: the netstandard2.0 build gives the known answers the net10.0 core gives. The vectors are ADR 0029's frozen files (the
-/// ones Vetoable.Core.Tests checks against the net10.0 build); the four diffs at the end are the EF6 spike's, whose fingerprints were
-/// printed on .NET 10 (19.12.2026, ~/vetoable-ef6-spike) and on .NET Framework 4.8 (23.12.2026, ~/vetoable-net48-trial).
+/// ones Vetoable.Core.Tests checks against the net10.0 build); the four diffs at the end are an EF6 spike's, whose fingerprints were
+/// printed on .NET 10 and on .NET Framework 4.8 (December 2026).
 /// </summary>
 public class GoldenValuesTests
 {
@@ -56,7 +56,9 @@ public class GoldenValuesTests
         static Diff With(string value) => new([new EntityChange("E", "1", ChangeKind.Added, [new FieldChange("F", null, value)])], []);
         Assert.Equal("v2:2546f3a5ff66722019ad2277fb9b273a377ad2361c3c53f1bdb8b33c15f3e4be", DiffFingerprint.Compute(With("x\ud83dy")));
         Assert.Equal("v2:1e730447e8b6a788aab20ba255f305d6648bcd2cf38a336d93430aba09e04122", DiffFingerprint.Compute(With("x\ud83cy")));
-        Assert.Equal(DiffFingerprint.Compute(With("x\ud83dy"), 1), DiffFingerprint.Compute(With("x\ud83cy"), 1)); // version 1 hashed both as U+FFFD
+        // Version 1 hashed both as U+FFFD: one frozen answer for the two (the one the net10.0 build gives, Vetoable.Core.Tests has it too).
+        Assert.Equal("fa7e65c4c2b378bca28411f724fee10266c2ff513fcf9d8381909ee89310e219", DiffFingerprint.Compute(With("x\ud83dy"), 1));
+        Assert.Equal("fa7e65c4c2b378bca28411f724fee10266c2ff513fcf9d8381909ee89310e219", DiffFingerprint.Compute(With("x\ud83cy"), 1));
         Assert.NotEqual(DiffFingerprint.Compute(With("é")), DiffFingerprint.Compute(With("e\u0301")));
     }
 
@@ -98,7 +100,7 @@ public class GoldenValuesTests
         // evidence-capture.log: "the canonical text the fingerprint is taken from (core's DiffFingerprint.Canonical, netstandard2.0 build)"
         Assert.Equal("{\"alg\":\"vetoable-diff-2\",\"c\":[{\"e\":\"Order\",\"k\":\"1\",\"t\":\"Modified\",\"f\":[[\"RefundedTotal\",\"0\",\"86.4\",null],[\"Status\",\"Paid\",\"Refunded\",null]]},{\"e\":\"OrderLine\",\"k\":\"+1\",\"t\":\"Added\",\"f\":[[\"Amount\",null,\"-86.4\",null],[\"Note\",null,\"arrived broken\",null],[\"Order\",null,\"1\",null],[\"Quantity\",null,\"1\",null],[\"Sku\",null,\"REFUND\",null]]},{\"e\":\"Order_Watchers\",\"k\":\"1,1\",\"t\":\"Added\",\"f\":[[\"Order_Watchers_Source\",null,\"1\",null],[\"Order_Watchers_Target\",null,\"1\",null]]}],\"x\":[]}",
             DiffFingerprint.Canonical(diff));
-        Assert.Equal("v2:1590502057fdee1890ca005e4336aa6cc27e5e8feb3c4ae2558d885a936676a9", DiffFingerprint.Compute(diff)); // net10 19.12 and net48 23.12
+        Assert.Equal("v2:1590502057fdee1890ca005e4336aa6cc27e5e8feb3c4ae2558d885a936676a9", DiffFingerprint.Compute(diff)); // printed on .NET 10 and on .NET Framework 4.8
     }
 
     [Fact]
