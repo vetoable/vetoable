@@ -119,5 +119,35 @@ public class SameAsModernTests
             Assert.Equal(records, RecordRef.Of(cs).Select(r => r.ToString()));
         }
     }
+
+    [Fact]
+    public async Task The_writer_writes_the_same_rows_in_both_builds()
+    {
+        using var ours = WriterTests.Database();
+        using var theirs = WriterTests.Database();
+        var writerType = Modern.Value.GetType("Vetoable.EvidenceTableWriter", throwOnError: true)!;
+        var modern = Activator.CreateInstance(writerType, Enum.ToObject(Modern.Value.GetType("Vetoable.VetoableSqlDialect")!, (int)VetoableSqlDialect.Sqlite))!;
+        var writer = new EvidenceTableWriter(VetoableSqlDialect.Sqlite);
+        foreach (var (cs, expected, audit) in WriterTests.Writes())
+        {
+            var events = new[] { ChangeSetEvent.For(cs, audit) };
+            using (var t = ours.BeginTransaction())
+            {
+                if (expected is { } v) Assert.True(await writer.TryUpdateAsync(ours, t, cs, v, audit, events));
+                else await writer.InsertAsync(ours, t, cs, audit, events);
+                t.Commit();
+            }
+            using (var t = theirs.BeginTransaction())
+            {
+                var args = new List<object?> { theirs, t, InModern(cs) };
+                if (expected is { } v) args.Add(v);
+                args.AddRange([InModern(audit), Copy(events, typeof(IReadOnlyList<>).MakeGenericType(Modern.Value.GetType("Vetoable.ChangeSetEvent")!)), CancellationToken.None]);
+                var task = (Task)writerType.GetMethod(expected is null ? "InsertAsync" : "TryUpdateAsync")!.Invoke(modern, args.ToArray())!;
+                await task;
+                t.Commit();
+            }
+        }
+        Assert.Equal(WriterTests.Dump(ours), WriterTests.Dump(theirs));
+    }
 }
 #endif

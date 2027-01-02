@@ -217,6 +217,14 @@ sealed class Vetoable.EntityChange : System.IEquatable<Vetoable.EntityChange>
     string Entity { get; init; }
     string Key { get; init; }
     string? DisplayName { get; init; }
+sealed class Vetoable.EvidenceTableWriter
+    .ctor(Vetoable.VetoableSqlDialect dialect)
+    System.Threading.Tasks.Task InsertAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, Vetoable.ChangeSet changeSet, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task RequireSchemaAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction? transaction, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<bool> TryUpdateAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction transaction, Vetoable.ChangeSet next, long expectedVersion, Vetoable.AuditDraft audit, System.Collections.Generic.IReadOnlyList<Vetoable.ChangeSetEvent> events, System.Threading.CancellationToken ct = default)
+    System.Threading.Tasks.Task<int?> ReadSchemaVersionAsync(System.Data.Common.DbConnection connection, System.Data.Common.DbTransaction? transaction, System.Threading.CancellationToken ct = default)
+    Vetoable.VetoableSqlDialect Dialect { get; }
+    const int SchemaVersion = 8
 sealed class Vetoable.FieldChange : System.IEquatable<Vetoable.FieldChange>
     .ctor(string Field, string? Before, string? After)
     string Field { get; init; }
@@ -288,3 +296,7 @@ sealed class Vetoable.RecordRef : System.IEquatable<Vetoable.RecordRef>
     string Key { get; init; }
 class Vetoable.VetoableException : System.Exception
     .ctor(string message)
+enum Vetoable.VetoableSqlDialect
+    PostgreSql = 2
+    SqlServer = 1
+    Sqlite = 0
