@@ -519,6 +519,7 @@ changes they propose become real.
 | `Vetoable.AspNetCore` | the API, the console (`MapVetoableConsole`), the windows' bundle, ASP.NET Core authorization |
 | `Vetoable.Blazor` | Blazor wrappers of the windows (`<VetoableInbox/>`, `<VetoableBell/>`) |
 | `Vetoable.Cli` | the `vetoable` command: `vetoable init`, `vetoable upgrade --script` |
+| `Vetoable.Evidence` | the diff model, fingerprint, audit chain, value text and a writer of Vetoable's tables over plain ADO.NET, for netstandard2.0: what an adapter on .NET Framework or EF6 shares with the host ([ADR 0034](docs/adr/0034-neutral-evidence-package.md)). Comes with the core; you do not install it yourself |
 
 **Minimum versions.** .NET 10. Vetoable never asks you to upgrade a framework package you pinned: it needs
 `Microsoft.EntityFrameworkCore.Relational` 10.0.0 or later, and the packages with MCP (`Vetoable.Mcp`, `.Agent`,
