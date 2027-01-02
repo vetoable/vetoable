@@ -42,6 +42,8 @@ COMMON = [
 # Per package: what else it may hold. {id} is the package id.
 PER_PACKAGE = {
     "Vetoable.Abstractions": [r"lib/net10\.0/Vetoable\.Abstractions\.dll"],
+    # ADR 0034: netstandard2.0 for adapters on .NET Framework 4.8 (EF6), net10.0 for everything else.
+    "Vetoable.Evidence": [r"lib/(netstandard2\.0|net10\.0)/Vetoable\.Evidence\.(dll|xml)"],
     "Vetoable.Core": [r"lib/net10\.0/Vetoable\.Core\.dll"],
     "Vetoable.EntityFrameworkCore": [
         r"lib/net10\.0/Vetoable\.EntityFrameworkCore\.dll",
@@ -76,7 +78,7 @@ BUILD_ONLY = {"Microsoft.Sbom.Targets"}
 
 # ADR 0031: the packages that must work with any data adapter. None of them may depend on the EF Core adapter or on any EF
 # package, whoever publishes it (Microsoft.EntityFrameworkCore.*, Npgsql.EntityFrameworkCore.PostgreSQL, EntityFramework, ...).
-NEUTRAL = {"Vetoable.Abstractions", "Vetoable.Core", "Vetoable.Mcp", "Vetoable.Cli"}
+NEUTRAL = {"Vetoable.Evidence", "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.Mcp", "Vetoable.Cli"}
 # The adapter and the packages that still need it. Every packed package is on one of the two lists.
 NEEDS_ADAPTER = {"Vetoable.EntityFrameworkCore", "Vetoable.Agent", "Vetoable.AspNetCore", "Vetoable.Blazor"}
 ADAPTER_ONLY = re.compile(r"(?i).*EntityFramework.*")
@@ -196,7 +198,8 @@ def symbol_problems(path: Path) -> list[str]:
     pid = package_id(path)
     if not pid:
         return [f"{path.name}: unknown package id"]
-    allowed = [re.compile(p + "$") for p in COMMON[:3] + [re.escape(pid) + r"\.nuspec", r"lib/net10\.0/" + re.escape(pid) + r"\.pdb"]]
+    # netstandard2.0: only Vetoable.Evidence builds it (ADR 0034); its package holds that target's assembly too.
+    allowed = [re.compile(p + "$") for p in COMMON[:3] + [re.escape(pid) + r"\.nuspec", r"lib/(net10\.0|netstandard2\.0)/" + re.escape(pid) + r"\.pdb"]]
     problems = []
     with ZipFile(path) as archive:
         names = [i.filename for i in archive.infolist() if not i.is_dir()]

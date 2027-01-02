@@ -27,6 +27,7 @@
     <Project Path="src/Vetoable.Cli/Vetoable.Cli.csproj" />
     <Project Path="src/Vetoable.Core/Vetoable.Core.csproj" />
     <Project Path="src/Vetoable.EntityFrameworkCore/Vetoable.EntityFrameworkCore.csproj" />
+    <Project Path="src/Vetoable.Evidence/Vetoable.Evidence.csproj" />
     <Project Path="src/Vetoable.Mcp/Vetoable.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -38,6 +39,7 @@
     <Project Path="tests/Vetoable.Core.Tests/Vetoable.Core.Tests.csproj" />
     <Project Path="tests/Vetoable.E2E.Tests/Vetoable.E2E.Tests.csproj" />
     <Project Path="tests/Vetoable.EntityFrameworkCore.Tests/Vetoable.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/Vetoable.Evidence.Tests/Vetoable.Evidence.Tests.csproj" />
     <Project Path="tests/Vetoable.Matrix.Tests/Vetoable.Matrix.Tests.csproj" />
     <Project Path="tests/Vetoable.Mcp.Tests/Vetoable.Mcp.Tests.csproj" />
     <Project Path="tests/Vetoable.NetGuardMechanism.Tests/Vetoable.NetGuardMechanism.Tests.csproj" />

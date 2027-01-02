@@ -1,8 +1,3 @@
-using System.Collections;
-using System.Globalization;
-using System.Linq.Expressions;
-using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -48,28 +43,8 @@ internal sealed partial class DiffCapture
     internal static object? Provider(IProperty prop, object? v) =>
         v is not null && prop.GetTypeMapping().Converter is { } converter ? converter.ConvertToProvider(v) : v;
 
-    /// <summary>The closed set of value types (ADR 0003). Anything else is an error, never ToString().</summary>
-    internal static string? Format(object? v) => v switch
-    {
-        null => null,
-        string s => s,
-        bool b => b ? "true" : "false",
-        char c => c.ToString(),
-        decimal d => (d / 1.000000000000000000000000000000000m).ToString(CultureInfo.InvariantCulture), // no trailing zeros, full precision
-        double d => d.ToString("R", CultureInfo.InvariantCulture),
-        float f => f.ToString("R", CultureInfo.InvariantCulture),
-        DateTime dt => dt.ToString("O", CultureInfo.InvariantCulture), // kind kept: never shifted by the server's zone
-        DateTimeOffset dto => dto.ToString("O", CultureInfo.InvariantCulture),
-        DateOnly d => d.ToString("O", CultureInfo.InvariantCulture),
-        TimeOnly t => t.ToString("O", CultureInfo.InvariantCulture),
-        TimeSpan ts => ts.ToString("c", CultureInfo.InvariantCulture),
-        Guid g => g.ToString(),
-        Enum e => e.ToString(),
-        byte or sbyte or short or ushort or int or uint or long or ulong => ((IFormattable)v).ToString(null, CultureInfo.InvariantCulture),
-        byte[] bytes => $"sha256:{Convert.ToHexStringLower(SHA256.HashData(bytes))} ({bytes.Length} bytes)",
-        IEnumerable seq when ElementType(v.GetType()) is { } el && IsScalar(el) => JsonSerializer.Serialize(seq.Cast<object?>().Select(Format)),
-        _ => throw new VetoableException($"Values of type {v.GetType().Name} cannot be shown in a change. Map the property to a simple type with a ValueConverter."),
-    };
+    /// <summary>The closed set of value types (ADR 0003), one text each: <see cref="DiffValueText"/>, shared with every adapter (ADR 0034).</summary>
+    internal static string? Format(object? v) => DiffValueText.Format(v);
 
     /// <summary>
     /// A value Vetoable cannot show (ADR 0019 §1): its provider type is outside the closed set (pgvector's Vector, tsvector,
@@ -89,18 +64,5 @@ internal sealed partial class DiffCapture
     internal static string? Text(IProperty p, object? v) => v is null ? null : IsOpaque(p) ? NotShown(p) : Format(Provider(p, v));
 
     /// <summary>Supported provider types: scalars of the closed set, and collections of them.</summary>
-    internal static bool IsSupported(Type t) => IsScalar(t) || ElementType(t) is { } el && IsScalar(el);
-
-    private static bool IsScalar(Type t)
-    {
-        t = Nullable.GetUnderlyingType(t) ?? t;
-        return t.IsEnum || t == typeof(string) || t == typeof(bool) || t == typeof(char) || t == typeof(decimal) || t == typeof(double)
-               || t == typeof(float) || t == typeof(DateTime) || t == typeof(DateTimeOffset) || t == typeof(DateOnly) || t == typeof(TimeOnly)
-               || t == typeof(TimeSpan) || t == typeof(Guid) || t == typeof(byte[]) || t == typeof(byte) || t == typeof(sbyte) || t == typeof(short)
-               || t == typeof(ushort) || t == typeof(int) || t == typeof(uint) || t == typeof(long) || t == typeof(ulong);
-    }
-
-    private static Type? ElementType(Type t) =>
-        t == typeof(string) || t == typeof(byte[]) ? null
-        : t.GetInterfaces().Append(t).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+    internal static bool IsSupported(Type t) => DiffValueText.IsSupported(t);
 }

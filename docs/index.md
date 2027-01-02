@@ -95,6 +95,7 @@ Why Vetoable works the way it does. Each is a short record of one decision.
 | [0031](adr/0031-packages-that-need-no-adapter.md) | Packages that need no data adapter do not depend on one. |
 | [0032](adr/0032-one-apply-runner.md) | One runner applies a suggestion at a time; a direct side effect repeats only after a failure. |
 | [0033](adr/0033-read-only-for-assistants.md) | Read-only for assistants holds for every suggestion of an assistant, not only for direct edits. |
+| [0034](adr/0034-neutral-evidence-package.md) | `Vetoable.Evidence` (netstandard2.0): the diff model, fingerprint, audit chain, value text and the tables' write side, shared with adapters on .NET Framework and EF6. |
 
 Also in the repository: [`llms.txt`](../llms.txt), a plain-text map of these pages for coding assistants; the
 [JSON schema](../schema/vetoable.schema.json) of `vetoable.json`; the [OpenAPI document](../openapi/vetoable.json) of the HTTP

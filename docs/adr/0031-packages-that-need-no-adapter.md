@@ -1,6 +1,6 @@
 # ADR 0031: Packages that need no data adapter do not depend on one
 
-Status: accepted (2026-12-20) as the owner's decision, before the first publication (0.1.0-preview.1). Spec first: this ADR, then the move. No behaviour changes: nine public types change assembly and namespace. `VetoableSeam.Breaking` and `VetoableSeam.Additive` are **not** raised ([ADR 0026](0026-free-core-and-pro.md) point 33).
+Status: accepted (2026-12-20) as the owner's decision, before the first publication (0.1.0-preview.1). Spec first: this ADR, then the move. No behaviour changes: nine public types change assembly and namespace. `VetoableSeam.Breaking` and `VetoableSeam.Additive` are **not** raised ([ADR 0026](0026-free-core-and-pro.md) point 33). Amended by [ADR 0034](0034-neutral-evidence-package.md): `Vetoable.Evidence` (netstandard2.0) is on the neutral list, below `Vetoable.Abstractions`.
 
 ## Context
 

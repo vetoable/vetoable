@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ADR 0034: the netstandard2.0 build of Vetoable.Evidence, tested. Every test here runs against that build, never the net10.0
+    one: the reference below asks for it. On .NET 10 the tests also load the net10.0 build beside it (into its own load context)
+    and compare the two on the same inputs. On Windows the project also targets net48, so the same tests run on the .NET
+    Framework itself (CI's Windows job).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT' Or '$(VetoableNet48)' == 'true'">net10.0;net48</TargetFrameworks>
+    <LangVersion>14</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The build under test: netstandard2.0, whatever this project targets. -->
+    <ProjectReference Include="..\..\src\Vetoable.Evidence\Vetoable.Evidence.csproj" SetTargetFramework="TargetFramework=netstandard2.0" />
+    <!-- The net10.0 build, not referenced: copied to modern/ and loaded beside the other one by SameAsModernTests. -->
+    <ProjectReference Include="..\..\src\Vetoable.Evidence\Vetoable.Evidence.csproj" SetTargetFramework="TargetFramework=net10.0" ReferenceOutputAssembly="false" OutputItemType="ModernEvidence" Condition="'$(TargetFramework)' == 'net10.0'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      No shadow copy on .NET Framework: SQLite's native library (runtimes\win-x64\native\e_sqlite3.dll) is looked for beside
+      the loaded assembly, and a shadow copy has only the managed files, so the writer's tests could not open a database.
+    -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The frozen known answers of ADR 0029, the same files Vetoable.Core.Tests reads. -->
+    <EmbeddedResource Include="..\Vetoable.Core.Tests\Vectors\*.json" LinkBase="Vectors" LogicalName="Vectors.%(Filename)%(Extension)" />
+    <!-- .NET 10's texts of the numbers a shortest-digits algorithm gets wrong first (NumberTextVectorsTests). -->
+    <EmbeddedResource Include="Vectors\number-text.txt" LogicalName="Vectors.number-text.txt" />
+  </ItemGroup>
+
+  <Target Name="CopyModernEvidence" AfterTargets="Build" Condition="'$(TargetFramework)' == 'net10.0'">
+    <Copy SourceFiles="@(ModernEvidence)" DestinationFolder="$(OutDir)modern" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

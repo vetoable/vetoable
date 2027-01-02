@@ -559,7 +559,7 @@ internal sealed class SettingsReport
 
     // ---- versions ------------------------------------------------------------------------------------------------------
 
-    private static readonly string[] Product = ["Vetoable.Abstractions", "Vetoable.Core", "Vetoable.EntityFrameworkCore", "Vetoable.AspNetCore", "Vetoable.Agent", "Vetoable.Mcp", "Vetoable.Blazor"];
+    private static readonly string[] Product = ["Vetoable.Evidence", "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.EntityFrameworkCore", "Vetoable.AspNetCore", "Vetoable.Agent", "Vetoable.Mcp", "Vetoable.Blazor"];
 
     internal static string VersionOf(Assembly a)
     {

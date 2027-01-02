@@ -14,7 +14,7 @@ public class NeutralPackagesTests
     private const string Adapter = "Vetoable.EntityFrameworkCore";
 
     /// <summary>Every project under src/ is on one of the two lists: a new package is put on one on purpose.</summary>
-    private static readonly string[] Neutral = ["Vetoable.Abstractions", "Vetoable.Core", "Vetoable.Mcp", "Vetoable.Analyzers", "Vetoable.Cli"];
+    private static readonly string[] Neutral = ["Vetoable.Evidence", "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.Mcp", "Vetoable.Analyzers", "Vetoable.Cli"];
 
     /// <summary>The adapter itself, and the packages that still need it; ADR 0031 says what each one uses.</summary>
     private static readonly string[] NeedTheAdapter = [Adapter, "Vetoable.Agent", "Vetoable.AspNetCore", "Vetoable.Blazor"];
@@ -75,6 +75,7 @@ public class NeutralPackagesTests
     /// here, where the project files and the assembly's own references do not show it.
     /// </summary>
     [Theory]
+    [InlineData("Vetoable.Evidence")]
     [InlineData("Vetoable.Abstractions")]
     [InlineData("Vetoable.Core")]
     [InlineData("Vetoable.Mcp")]
@@ -110,7 +111,8 @@ public class NeutralPackagesTests
     }
 
     [Theory]
-    [InlineData(typeof(Principal))]            // Vetoable.Abstractions
+    [InlineData(typeof(Principal))]            // Vetoable.Evidence (ADR 0034)
+    [InlineData(typeof(IVetoableClock))]       // Vetoable.Abstractions
     [InlineData(typeof(ChangeSetService))]     // Vetoable.Core
     [InlineData(typeof(VetoableToolset))]      // Vetoable.Mcp
     public void No_neutral_assembly_was_built_against_the_adapter_or_EF_Core(Type anyTypeOfIt)
@@ -151,7 +153,7 @@ public class NeutralPackagesTests
     [Fact]
     public void No_public_type_of_a_neutral_assembly_is_in_an_adapters_namespace()
     {
-        foreach (var assembly in new[] { typeof(Principal).Assembly, typeof(ChangeSetService).Assembly, typeof(VetoableToolset).Assembly })
+        foreach (var assembly in new[] { typeof(Principal).Assembly, typeof(IVetoableClock).Assembly, typeof(ChangeSetService).Assembly, typeof(VetoableToolset).Assembly })
             Assert.DoesNotContain(assembly.GetExportedTypes(), t => IsEntityFramework(t.Namespace ?? ""));
     }
 

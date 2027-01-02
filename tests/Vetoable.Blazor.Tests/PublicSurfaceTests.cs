@@ -8,7 +8,7 @@ namespace Vetoable.Blazor.Tests;
 /// The public surface of every published library, pinned: each package's public types and their public and protected members are
 /// compared with a committed list (tests/PublicSurface/&lt;package&gt;.txt). After the first publication a public name cannot
 /// change without breaking an app, so a type or member becomes public, changes or disappears only together with its line in that
-/// list, where a reviewer sees it. This project is the one that references all seven libraries.
+/// list, where a reviewer sees it. This project is the one that references all eight libraries.
 /// To accept a change made on purpose: VETOABLE_UPDATE_PUBLIC_SURFACE=1 dotnet test tests/Vetoable.Blazor.Tests --filter PublicSurfaceTests
 /// </summary>
 public class PublicSurfaceTests
@@ -16,7 +16,7 @@ public class PublicSurfaceTests
     public static readonly string[] Packages =
     [
         "Vetoable.Abstractions", "Vetoable.Core", "Vetoable.Mcp", "Vetoable.EntityFrameworkCore", "Vetoable.Agent",
-        "Vetoable.AspNetCore", "Vetoable.Blazor",
+        "Vetoable.AspNetCore", "Vetoable.Blazor", "Vetoable.Evidence",
     ];
 
     private const string UpdateVariable = "VETOABLE_UPDATE_PUBLIC_SURFACE";
@@ -139,6 +139,8 @@ public class PublicSurfaceTests
         // Who else reads this assembly's internals: a new name here widens what "internal" means, so it is on the list too.
         var lines = assembly.GetCustomAttributes<InternalsVisibleToAttribute>().Select(a => a.AssemblyName)
             .Order(StringComparer.Ordinal).Select(name => "internals-visible-to " + name).ToList();
+        // A type that moved out keeps a forward here (ADR 0034): binaries built against the old home still load. Removing one breaks them.
+        lines.AddRange(assembly.GetForwardedTypes().Select(t => $"forwarded-to {t.Assembly.GetName().Name} {TypeName(t)}").Order(StringComparer.Ordinal));
         var nullability = new NullabilityInfoContext(); // not thread-safe: one per assembly described
         foreach (var type in assembly.GetExportedTypes().SelectMany(WithProtectedNested).OrderBy(t => TypeName(t), StringComparer.Ordinal))
         {

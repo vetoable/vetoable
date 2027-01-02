@@ -74,7 +74,7 @@ public static class AuditChain
     /// <summary>
     /// The chain of one ChangeSet alone: intact AND complete, one entry per version (R5 + R7), so deleting the last entries is
     /// detected (B31). The first problem in words, or null. It does not look at the ChangeSet's content: whether the stored
-    /// suggestion is the one the chain describes is <see cref="AuditVerifier.Verify"/> (ADR 0029 §9).
+    /// suggestion is the one the chain describes is <c>AuditVerifier.Verify</c> (ADR 0029 §9).
     /// </summary>
     public static string? Verify(ChangeSet cs, IReadOnlyList<AuditEntry> entries)
     {

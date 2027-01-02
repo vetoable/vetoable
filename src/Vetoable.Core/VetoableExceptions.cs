@@ -1,7 +1,5 @@
 namespace Vetoable;
 
-public class VetoableException(string message) : Exception(message);
-
 /// <summary>
 /// A refusal whose text names how the database is built (tables, triggers, columns, hidden entities). People read it in the log
 /// and the ChangeSet; an agent gets one generic text (ADR 0004 §8, F7/E10).

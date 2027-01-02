@@ -63,6 +63,19 @@ public class VetoableJsonRulesTests
             Assert.Throws<InvalidOperationException>(() => VetoableJson.ResolveMethod("a", path));
     }
 
+    /// <summary>ADR 0034: the types that moved to Vetoable.Evidence, and its writer, are Vetoable's own code as much as the core's.</summary>
+    [Theory]
+    [InlineData("Vetoable.ChangeSetService.ApplyAsync")]
+    [InlineData("Vetoable.EvidenceTableWriter.InsertAsync")]
+    [InlineData("Vetoable.EvidenceTableWriter.TryUpdateAsync")]
+    [InlineData("Vetoable.ChangeSet.ToString")]
+    [InlineData("Vetoable.Diff.ToString")]
+    public void An_action_cannot_name_a_method_of_vetoable_itself_whichever_assembly_holds_it(string path)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => VetoableJson.ResolveMethod("tickets.helper", path));
+        Assert.Equal($"vetoable.json action 'tickets.helper': '{path}' is not a method of the app; name one of your own classes.", ex.Message);
+    }
+
     [Fact]
     public void The_file_allows_comments_and_trailing_commas_and_refuses_an_unknown_name()
     {

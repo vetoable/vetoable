@@ -3,3 +3,5 @@ src/Vetoable.AspNetCore/ui/vetoable-elements.js -text
 # Frozen test data (ADR 0029): known-answer vectors and rows an older library wrote. Never converted: they stay byte for byte.
 tests/Vetoable.Core.Tests/Vectors/*.json -text
 tests/Vetoable.EntityFrameworkCore.Tests/Frozen/*.json -text
+# The SQLite shape of Vetoable's tables (ADR 0034): a test compares it byte for byte with what the host creates. Never converted.
+schema/*.sql -text
