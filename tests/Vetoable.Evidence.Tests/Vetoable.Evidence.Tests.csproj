@@ -34,6 +34,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--
+      No shadow copy on .NET Framework: SQLite's native library (runtimes\win-x64\native\e_sqlite3.dll) is looked for beside
+      the loaded assembly, and a shadow copy has only the managed files, so the writer's tests could not open a database.
+    -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The frozen known answers of ADR 0029, the same files Vetoable.Core.Tests reads. -->
     <EmbeddedResource Include="..\Vetoable.Core.Tests\Vectors\*.json" LinkBase="Vectors" LogicalName="Vectors.%(Filename)%(Extension)" />
   </ItemGroup>
