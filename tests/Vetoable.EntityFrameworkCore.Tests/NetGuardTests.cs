@@ -44,6 +44,15 @@ public sealed class SmtpSink : IDisposable
         });
     }
 
+    /// <summary>
+    /// Waits until the server has counted this many connections, for at most 30 s. A connect returns when the system has queued
+    /// it; the server counts it when its accept loop gets there, and a loaded machine needs more than any fixed time for that.
+    /// </summary>
+    public async Task WaitForAccepted(int count)
+    {
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); Accepted < count && waited.Elapsed < TimeSpan.FromSeconds(30);) await Task.Delay(20);
+    }
+
     public void Dispose() => _listener.Stop();
 }
 
@@ -51,6 +60,9 @@ public sealed class SmtpSink : IDisposable
 public sealed class NetActions(ShopDb db, IVetoableOutbox outbox)
 {
     public static int Port;
+
+    /// <summary>The test completes it once the dry run has returned: only then does net.late connect.</summary>
+    public static TaskCompletionSource AfterTheRun = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private async Task Touch(CancellationToken ct) // a real change, so a draft is made when nothing is refused
     {
@@ -116,7 +128,10 @@ public sealed class NetActions(ShopDb db, IVetoableOutbox outbox)
     public async Task Late(CancellationToken ct)
     {
         await Touch(ct);
-        _ = Task.Run(async () => { await Task.Delay(500); using var c = new TcpClient(); await c.ConnectAsync(IPAddress.Loopback, Port); }); // fire and forget
+        // Fire and forget. It waits for the test's word, not for a fixed time: a connect while a slow dry run is still closing is
+        // another case (refused during the run), and no fixed time is long enough on a loaded machine.
+        var afterTheRun = AfterTheRun.Task;
+        _ = Task.Run(async () => { await afterTheRun; using var c = new TcpClient(); await c.ConnectAsync(IPAddress.Loopback, Port); });
     }
 
     [AgentAction("net.outbox")]
@@ -228,9 +243,7 @@ public class NetGuardTests : IDisposable
         var sw = System.Diagnostics.Stopwatch.StartNew();
         await Task.WhenAll(Enumerable.Range(0, 50).Select(async _ => { using var c = new TcpClient(); await c.ConnectAsync(IPAddress.Loopback, _sink.Port); }));
         var connected = sw.Elapsed; // every connect returned: nothing waited for the parked thread
-        // A connect returns when the system has queued it; the server counts it when its accept loop gets there. Wait for the count
-        // itself, not for a fixed time (a loaded machine needs more than any fixed time).
-        for (var waited = System.Diagnostics.Stopwatch.StartNew(); _sink.Accepted < 50 && waited.Elapsed < TimeSpan.FromSeconds(30);) await Task.Delay(20);
+        await _sink.WaitForAccepted(50); // the count itself, not a fixed time
         Assert.Equal(50, _sink.Accepted); // the test can fail: this server does count
         // The failure diagnostic heard these too, off any run (a test that sees a byte leave prints it).
         Assert.Matches(@"^ConnectStart 127\.0\.0\.1:\d+, run flow: no, own database: no, declared read: no$", NetGuard.LastSeen);
@@ -243,11 +256,17 @@ public class NetGuardTests : IDisposable
     public async Task A_connect_after_the_dry_run_fails_the_change_it_made()
     {
         await using var shop = Shop();
+        var go = NetActions.AfterTheRun = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var cs = await shop.Vetoable.ProposeAsync(shop.Actions.Call("net.late", new { }), Sam, InitiatorKind.Human);
         Assert.Equal(ChangeSetStatus.Pending, cs.Status);
+        go.SetResult(); // the dry run has returned and its change is stored: now the action's forgotten task connects
         ChangeSet? now = null;
-        for (var i = 0; i < 50 && now?.Status != ChangeSetStatus.Failed; i++) { await Task.Delay(100); now = await shop.Services.GetRequiredService<IChangeSetStore>().GetAsync(cs.Id, default); }
-        Assert.Equal(ChangeSetStatus.Failed, now!.Status);
+        for (var waited = System.Diagnostics.Stopwatch.StartNew(); now?.Status != ChangeSetStatus.Failed && waited.Elapsed < TimeSpan.FromSeconds(30);)
+        {
+            await Task.Delay(100);
+            now = await shop.Services.GetRequiredService<IChangeSetStore>().GetAsync(cs.Id, default);
+        }
+        Assert.True(now!.Status == ChangeSetStatus.Failed, $"the change is {now.Status}. {Seen()}");
         Assert.Contains($"tried to reach 127.0.0.1:{_sink.Port}", now.StatusReason);
         Assert.Equal(0, _sink.Accepted);
     }
@@ -278,7 +297,7 @@ public class NetGuardTests : IDisposable
         var d = new VetoableDispatcher<ShopDb>(shop.Services.GetRequiredService<IServiceScopeFactory>(), shop.Services.GetRequiredService<IVetoableClock>(),
             shop.Services.GetRequiredService<VetoableBackgroundOptions>());
         for (var i = 0; i < 5; i++) await d.DispatchOnceAsync(default);
-        await Task.Delay(300);
+        await _sink.WaitForAccepted(1);
         Assert.Equal(1, _sink.Accepted);
     }
 
@@ -319,10 +338,13 @@ public class NetGuardTests : IDisposable
             var before = _sink.Accepted;
             using (VetoableRun.Enter(run))
                 _ = Task.Run(() => { using var c = new TcpClient(); c.Connect(IPAddress.Loopback, _sink.Port); }); // a parallel branch
-            var refused = await Task.WhenAny(run.NetworkRefused.Task, Task.Delay(1000)) == run.NetworkRefused.Task;
+            // The branch ends in one of two ways: the guard refuses it, or the server counts its connection. Wait for either, not
+            // for a fixed time (the branch may start late on a loaded machine), then give the other one time to show up as well.
+            for (var waited = System.Diagnostics.Stopwatch.StartNew(); !run.NetworkRefused.Task.IsCompleted && _sink.Accepted == before && waited.Elapsed < TimeSpan.FromSeconds(30);)
+                await Task.Delay(20);
             await Task.Delay(300);
             run.Phase = RunPhase.Closed;
-            return (refused, _sink.Accepted - before);
+            return (run.NetworkRefused.Task.IsCompleted, _sink.Accepted - before);
         }
         Assert.Equal((true, 0), await BranchConnects(hasTransaction: true));   // every run: its transaction is begun before it starts
         Assert.Equal((false, 1), await BranchConnects(hasTransaction: false)); // only an open before the transaction uses the window
