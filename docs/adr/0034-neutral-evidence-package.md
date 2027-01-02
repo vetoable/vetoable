@@ -139,19 +139,30 @@ Five points this ADR left open, each accepted by the owner as proposed:
   `v2:cbbb…`, `v2:e3f9…`), value texts with .NET 10's answers, 300 000 random doubles and floats against .NET 10's "R", every
   polyfill against the method it stands in for, and the writer on SQLite from the frozen schema file. On .NET 10 it loads the
   net10.0 build beside it in its own load context and compares both on random diffs, audit entries, values, suggestions and
-  written rows, byte for byte. On Windows the project also targets net48, so CI's Windows job runs the same tests on .NET Framework.
+  written rows, byte for byte. On Windows the project also targets net48, so CI's Windows job runs them on .NET Framework,
+  all but the six that need .NET 10 to compare with.
 - `EvidenceWriterOnEveryProvider` (SQLite in `Vetoable.EntityFrameworkCore.Tests`, all three databases in the matrix) sends the same
   writes through the EF Core store and through the writer into two fresh databases and compares every row of the six tables, then
   reads, lists and verifies the writer's rows with the host's store.
 - `NeutralPackagesTests` and `.github/scripts/check-package-contents.py` have `Vetoable.Evidence` on the neutral list; the package
   may carry `lib/netstandard2.0` and `lib/net10.0`.
 
-## Not verified here
+## Run on .NET Framework, and not verified
 
-- The tests have not been run on .NET Framework yet: this machine has no Windows. The net48 target builds; CI's Windows job runs
-  it. Until then the claim "same text on .NET Framework" rests on the BigInteger algorithm (no runtime formatting) and on the EF6
-  trial of 23.12, whose fingerprints matched on real .NET Framework 4.8 (decimals only, no doubles).
-- `decimal` keeps the shared expression `d / 1.000…m`: .NET Core's decimal division is a port of the same OLE Automation code, but
-  that is read, not tried on .NET Framework.
-- Microsoft.Data.Sqlite on net48, System.Data.SqlClient (instead of Microsoft.Data.SqlClient) and Npgsql's older versions under the
-  writer.
+Run (2027-01-02): CI's `windows` job (windows-latest, a pull request) ran `Vetoable.Evidence.Tests` on .NET Framework 4.8:
+82 tests, all passed, beside the 88 of the net10.0 target in the same job. The 82 are ADR 0029's frozen vectors, the four
+fingerprints of the EF6 spike, the fixed value texts with .NET 10's answers (doubles, floats, and four decimals: `86.40m`, `100m`,
+the smallest and the largest), the polyfills' fixed answers, and the writer's three tests on SQLite from the frozen schema file.
+The first run there found one thing: under a test runner's shadow copy Microsoft.Data.Sqlite does not find its native library
+on .NET Framework, so the test project turns shadow copying off.
+
+Not run on .NET Framework, so still not verified there:
+
+- The six tests that need .NET 10 to compare with: the 300 000 random doubles and floats against .NET 10's "R", and the
+  comparison of the two builds on random diffs, audit entries, values (random decimals among them), suggestions and written
+  rows. On .NET Framework the shortest-digits algorithm is proved on the fixed values only; it uses no runtime formatting.
+- `decimal` beyond the four fixed values and the vectors: it keeps the shared expression `d / 1.000…m`. .NET Core's decimal
+  division is a port of the same OLE Automation code, but that is read, not tried on .NET Framework across random values.
+- The writer under System.Data.SqlClient (instead of Microsoft.Data.SqlClient) and under older versions of Npgsql, and
+  Microsoft.Data.Sqlite on .NET Framework inside a host that shadow-copies its assemblies (ASP.NET on IIS does).
+- `EvidenceWriterOnEveryProvider` (the writer's rows against the EF Core store's) runs on .NET 10 only.
