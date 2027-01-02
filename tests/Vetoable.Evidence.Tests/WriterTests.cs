@@ -127,6 +127,91 @@ public class WriterTests
         Assert.Equal(before, Dump(c));
     }
 
+    /// <summary>
+    /// The writer writes what it is given, so what it is given must at least hang together: the entry and the events are this
+    /// suggestion's, an insert is version 1, a transition is one version on, and every write is in an open transaction of the
+    /// connection it is sent on (without one, SQLite and the others would commit each statement by itself).
+    /// </summary>
+    [Fact]
+    public async Task Arguments_that_do_not_belong_together_are_refused_before_anything_is_written()
+    {
+        using var c = Database();
+        using var other = Database();
+        var writes = Writes();
+        Assert.True(await WriteAsync(c, writes[0]));
+        var before = Dump(c);
+        var writer = new EvidenceTableWriter(VetoableSqlDialect.Sqlite);
+        var (first, second, approved, applied) = (writes[0], writes[1], writes[2], writes[4]);
+        ChangeSetEvent[] Events((ChangeSet ChangeSet, long? Expected, AuditDraft Audit) w) => [ChangeSetEvent.For(w.ChangeSet, w.Audit)];
+        var elsewhere = Guid.Parse("11111111-2222-3333-4444-555555555555");
+
+        async Task Refused(string says, Func<DbTransaction, Task> write)
+        {
+            using var t = c.BeginTransaction();
+            var ex = await Assert.ThrowsAnyAsync<ArgumentException>(() => write(t));
+            Assert.Contains(says, ex.Message, StringComparison.Ordinal);
+            t.Commit(); // whatever a refused call wrote would now stay
+            Assert.Equal(before, Dump(c));
+        }
+
+        // An insert.
+        await Refused("version 1", t => writer.InsertAsync(c, t, second.ChangeSet with { Version = 2 }, second.Audit, Events(second)));
+        await Refused("audit entry", t => writer.InsertAsync(c, t, second.ChangeSet, second.Audit with { ChangeSetId = elsewhere }, Events(second)));
+        await Refused("event", t => writer.InsertAsync(c, t, second.ChangeSet, second.Audit, [ChangeSetEvent.For(second.ChangeSet, second.Audit) with { Subject = elsewhere }]));
+        // A transition.
+        await Refused("one version", t => writer.TryUpdateAsync(c, t, applied.ChangeSet, 1, applied.Audit, Events(applied)));
+        await Refused("one version", t => writer.TryUpdateAsync(c, t, approved.ChangeSet with { Version = 1 }, 1, approved.Audit, Events(approved)));
+        await Refused("audit entry", t => writer.TryUpdateAsync(c, t, approved.ChangeSet, 1, approved.Audit with { ChangeSetId = elsewhere }, Events(approved)));
+        await Refused("event", t => writer.TryUpdateAsync(c, t, approved.ChangeSet, 1, approved.Audit, [ChangeSetEvent.For(approved.ChangeSet, approved.Audit) with { Subject = elsewhere }]));
+        // The transaction.
+        await Refused("transaction", _ => writer.InsertAsync(c, null!, second.ChangeSet, second.Audit, Events(second)));
+        await Refused("transaction", _ => writer.TryUpdateAsync(c, null!, approved.ChangeSet, 1, approved.Audit, Events(approved)));
+        using (var foreign = other.BeginTransaction())
+        {
+            await Refused("transaction", _ => writer.InsertAsync(c, foreign, second.ChangeSet, second.Audit, Events(second)));
+            await Refused("transaction", _ => writer.TryUpdateAsync(c, foreign, approved.ChangeSet, 1, approved.Audit, Events(approved)));
+        }
+        Assert.Empty(Dump(other));
+        var finished = c.BeginTransaction();
+        finished.Commit();
+        await Refused("transaction", _ => writer.InsertAsync(c, finished, second.ChangeSet, second.Audit, Events(second)));
+        finished.Dispose();
+        // Nothing to write with.
+        await Refused("connection", t => writer.InsertAsync(null!, t, second.ChangeSet, second.Audit, Events(second)));
+        await Refused("changeSet", t => writer.InsertAsync(c, t, null!, second.Audit, Events(second)));
+        await Refused("audit", t => writer.TryUpdateAsync(c, t, approved.ChangeSet, 1, null!, Events(approved)));
+        await Refused("events", t => writer.TryUpdateAsync(c, t, approved.ChangeSet, 1, approved.Audit, null!));
+
+        // And the same calls with arguments that do belong together are written.
+        Assert.True(await WriteAsync(c, second));
+        Assert.True(await WriteAsync(c, approved));
+    }
+
+    /// <summary>
+    /// ADR 0034 §4, a limit written down: the writer fills ApplyDueAtTicks as the host's store does. An approved suggestion with
+    /// apply requested is due at once (0), which is what the host's background apply looks for; and a write of a new version
+    /// replaces whatever the column held, a host runner's claim (a negative number) included.
+    /// </summary>
+    [Fact]
+    public async Task The_due_column_is_the_hosts_schedule_and_a_write_ends_a_claim()
+    {
+        using var c = Database();
+        var writes = Writes();
+        long? Due()
+        {
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT \"ApplyDueAtTicks\" FROM \"ChangeSets\" WHERE \"Id\" = '5F0C2B1E-8A43-4C7E-9D10-3B6F2A7C4E01'";
+            return cmd.ExecuteScalar() is long n ? n : null;
+        }
+        Assert.True(await WriteAsync(c, writes[0]));
+        Assert.Null(Due());
+        Assert.True(await WriteAsync(c, writes[2])); // approved, apply requested
+        Assert.Equal(0, Due());
+        using (var claim = c.CreateCommand()) { claim.CommandText = "UPDATE \"ChangeSets\" SET \"ApplyDueAtTicks\" = -639000000000000000 WHERE \"Version\" = 2"; Assert.Equal(1, claim.ExecuteNonQuery()); }
+        Assert.True(await WriteAsync(c, writes[4])); // applied by the adapter while a host runner held the claim
+        Assert.Null(Due());
+    }
+
     [Fact]
     public async Task Tables_without_the_stamp_or_at_another_version_are_refused()
     {

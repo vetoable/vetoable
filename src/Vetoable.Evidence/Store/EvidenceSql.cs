@@ -92,6 +92,21 @@ internal static class DbCommands
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The rows this statement itself changed. On SQL Server the statement says its own count (SET @rows = @@ROWCOUNT), as the
+    /// EF Core store's statements do: what ExecuteNonQuery returns there also counts the rows of a trigger that has no SET NOCOUNT ON.
+    /// </summary>
+    public static async Task<int> CountedAsync(DbConnection c, DbTransaction? t, EvidenceSql sql, string statement, CancellationToken ct, params (string, (object, DbType))[] parameters)
+    {
+        if (sql.Dialect != VetoableSqlDialect.SqlServer) return await ExecAsync(c, t, statement, ct, parameters).ConfigureAwait(false);
+        using var cmd = Command(c, t, statement + "; SET @rows = @@ROWCOUNT;", parameters);
+        var rows = cmd.CreateParameter();
+        (rows.ParameterName, rows.DbType, rows.Direction) = ("@rows", DbType.Int32, ParameterDirection.Output);
+        cmd.Parameters.Add(rows);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return rows.Value is int n ? n : 0;
+    }
+
     public static async Task<object?> ScalarAsync(DbConnection c, DbTransaction? t, string sql, CancellationToken ct, params (string, (object, DbType))[] parameters)
     {
         using var cmd = Command(c, t, sql, parameters);

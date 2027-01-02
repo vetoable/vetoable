@@ -17,10 +17,22 @@ namespace Vetoable;
 /// It does not create or upgrade the tables (the host does, ADR 0025) and refuses a schema it was not written for.
 /// </para>
 /// <para>
+/// Every write needs an open transaction of the connection it is given, and is refused without one (<see cref="ArgumentException"/>).
+/// Times are whole microseconds, as everywhere in Vetoable (<see cref="AuditDraft"/> rounds its own down).
+/// </para>
+/// <para>
+/// Limit: the writer enforces no rule of the lifecycle. It checks only that its arguments belong together (the entry and the
+/// events are this suggestion's, an insert is version 1, a transition is one version on). It does not check that the status may
+/// change that way, that the approvals are enough, that the suggestion has not expired or that the fingerprint still matches:
+/// the host's ChangeSetService does, and its check before an apply does not run here. Call it only for what the host approved.
+/// </para>
+/// <para>
 /// Limit (preview): the writer has no apply claim (ADR 0032). A suggestion applied through it must be applied by one process
-/// only: the writer does not take a claim and does not look at one the host's runner holds. If two processes apply the same
-/// suggestion at once, one records Applied; the other gets false from <see cref="TryUpdateAsync"/> and must roll back its
-/// transaction. What either did outside that transaction has happened.
+/// only: the writer does not take a claim and does not look at one the host's runner holds, and its write ends such a claim. If
+/// two processes apply the same suggestion at once, one records Applied; the other gets false from <see cref="TryUpdateAsync"/>
+/// and must roll back its transaction, which undoes its data change only if the data was changed in that transaction. An
+/// approved suggestion with apply requested is written as due for the host's background apply, as the host's store writes it:
+/// nothing in the tables keeps the host from applying what an adapter applies, so the host must be set not to.
 /// </para>
 /// </summary>
 public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
@@ -54,8 +66,11 @@ public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
     /// A new suggestion: its row, its records and instructions, the audit entry (its Proposed entry) and the outbox rows of
     /// <paramref name="events"/> (normally <c>ChangeSetEvent.For(changeSet, audit)</c>).
     /// </summary>
+    /// <exception cref="ArgumentException">No open transaction of this connection; the suggestion is not version 1; the entry or an event is another suggestion's.</exception>
     public async Task InsertAsync(DbConnection connection, DbTransaction transaction, ChangeSet changeSet, AuditDraft audit, IReadOnlyList<ChangeSetEvent> events, CancellationToken ct = default)
     {
+        RequireWrite(connection, transaction, changeSet, nameof(changeSet), audit, events);
+        if (changeSet.Version != 1) throw new ArgumentException($"A new suggestion is version 1; this one is version {changeSet.Version}.", nameof(changeSet));
         var columns = new[] { "Id" }.Concat(Copies).ToArray();
         await DbCommands.ExecAsync(connection, transaction, _sql.Insert("ChangeSets", columns), ct, Row(changeSet).Prepend(("Id", _sql.Id(changeSet.Id))).ToArray()).ConfigureAwait(false);
         foreach (var r in RecordRef.Of(changeSet))
@@ -74,8 +89,12 @@ public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
     /// transaction, the audit entry, the records of an applied diff, the outbox rows of its effects when it becomes Applied, and
     /// the outbox rows of <paramref name="events"/>. A change to its origin is refused (<see cref="ChangeSetOrigin.UnchangeableText"/>).
     /// </summary>
+    /// <exception cref="ArgumentException">No open transaction of this connection; <paramref name="next"/> is not version <paramref name="expectedVersion"/> + 1; the entry or an event is another suggestion's.</exception>
     public async Task<bool> TryUpdateAsync(DbConnection connection, DbTransaction transaction, ChangeSet next, long expectedVersion, AuditDraft audit, IReadOnlyList<ChangeSetEvent> events, CancellationToken ct = default)
     {
+        RequireWrite(connection, transaction, next, nameof(next), audit, events);
+        if (next.Version != expectedVersion + 1)
+            throw new ArgumentException($"A transition moves a suggestion one version on: from {expectedVersion} to {expectedVersion + 1}, not to {next.Version}.", nameof(next));
         var (stored, status) = await ReadAsync(connection, transaction, next.Id, expectedVersion, ct).ConfigureAwait(false);
         if (stored is null) return false;
         if (!ChangeSetOrigin.Same(stored.Origin, next.Origin)) throw new InvalidOperationException(ChangeSetOrigin.UnchangeableText);
@@ -83,7 +102,8 @@ public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
 
         var set = string.Join(",", Copies.Select(c => $"{_sql.Name(c)}=@{c}"));
         var sql = $"UPDATE {_sql.Table("ChangeSets")} SET {set} WHERE {_sql.Name("Id")}=@Id AND {_sql.Name("Version")}=@Expected";
-        var changed = await DbCommands.ExecAsync(connection, transaction, sql, ct, Row(next).Concat([("Id", _sql.Id(next.Id)), ("Expected", Long(expectedVersion))]).ToArray()).ConfigureAwait(false);
+        // The rows this statement itself changed: on SQL Server a trigger of the host's adds its own rows to what ExecuteNonQuery returns.
+        var changed = await DbCommands.CountedAsync(connection, transaction, _sql, sql, ct, Row(next).Concat([("Id", _sql.Id(next.Id)), ("Expected", Long(expectedVersion))]).ToArray()).ConfigureAwait(false);
         if (changed != 1) return false;
 
         await AppendAuditAsync(connection, transaction, audit, ct).ConfigureAwait(false);
@@ -96,6 +116,26 @@ public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
         }
         await AddEventsAsync(connection, transaction, next.Id, events, ct).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// What every write needs before its first statement: an open transaction of this connection (a write without one would
+    /// commit statement by statement, and half a write could stay), and an entry and events that are this suggestion's.
+    /// </summary>
+    private static void RequireWrite(DbConnection connection, DbTransaction transaction, ChangeSet changeSet, string changeSetName, AuditDraft audit, IReadOnlyList<ChangeSetEvent> events)
+    {
+        if (connection is null) throw new ArgumentNullException(nameof(connection));
+        if (transaction is null) throw new ArgumentNullException(nameof(transaction), "The writer writes only inside a transaction: begin one on this connection and pass it.");
+        if (changeSet is null) throw new ArgumentNullException(changeSetName);
+        if (audit is null) throw new ArgumentNullException(nameof(audit));
+        if (events is null) throw new ArgumentNullException(nameof(events));
+        if (transaction.Connection is null) throw new ArgumentException("The transaction is finished (committed, rolled back or disposed): the writer writes only inside an open transaction.", nameof(transaction));
+        if (!ReferenceEquals(transaction.Connection, connection)) throw new ArgumentException("The transaction belongs to another connection: pass the connection it was begun on.", nameof(transaction));
+        if (connection.State != System.Data.ConnectionState.Open) throw new ArgumentException("The connection is not open.", nameof(connection));
+        if (audit.ChangeSetId != changeSet.Id) throw new ArgumentException($"The audit entry is for suggestion {audit.ChangeSetId}, not for {changeSet.Id}.", nameof(audit));
+        if (events.FirstOrDefault(e => e is null || e.Subject != changeSet.Id) is { } foreign)
+            throw new ArgumentException($"An event is for suggestion {foreign.Subject}, not for {changeSet.Id}.", nameof(events));
+        if (events.Any(e => e is null)) throw new ArgumentException("An event is null.", nameof(events));
     }
 
     /// <summary>Delivery order within a suggestion: version × this, the event first, then its effects (the EF Core store's <c>OutboxRow.PositionsPerVersion</c>).</summary>
@@ -143,9 +183,13 @@ public sealed class EvidenceTableWriter(VetoableSqlDialect dialect)
         var chain = _sql.Id(d.ChangeSetId);
         await DbCommands.ExecAsync(c, t, _sql.CountInHead(), ct, ("chain", chain)).ConfigureAwait(false);
         var insert = _sql.InsertReturning("Audit", "Seq", ["ChangeSetId", "Event", "ActorId", "AtUtc", "AtTicks", "PayloadJson", "PrevHash", "Hash", "HashVersion"]);
-        var seq = Convert.ToInt64(await DbCommands.ScalarAsync(c, t, insert, ct, ("ChangeSetId", chain), ("Event", Text(d.Event)), ("ActorId", Text(d.ActorId)),
+        var made = await DbCommands.ScalarAsync(c, t, insert, ct, ("ChangeSetId", chain), ("Event", Text(d.Event)), ("ActorId", Text(d.ActorId)),
             ("AtUtc", _sql.Time(d.AtUtc)), ("AtTicks", Long(d.AtUtc.UtcTicks)), ("PayloadJson", Text(d.PayloadJson)), ("PrevHash", Text("")), ("Hash", Text("")),
-            ("HashVersion", Int(AuditChain.Current))).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+            ("HashVersion", Int(AuditChain.Current))).ConfigureAwait(false);
+        // Never 0 for "not told": the hash is over the Seq, so an entry hashed with a Seq the database did not give would not verify.
+        var seq = made is null
+            ? throw new InvalidOperationException("The database did not say which Seq it gave the audit entry (on SQL Server: SCOPE_IDENTITY() was null, as under an INSTEAD OF trigger on the Audit table). Nothing can be hashed without it; roll the transaction back.")
+            : Convert.ToInt64(made, System.Globalization.CultureInfo.InvariantCulture);
         var prev = await DbCommands.ScalarAsync(c, t, _sql.Newest("Hash", "Audit", $"{_sql.Name("ChangeSetId")}=@ChangeSetId AND {_sql.Name("Seq")}<@Seq", "Seq"), ct,
             ("ChangeSetId", chain), ("Seq", Long(seq))).ConfigureAwait(false) as string ?? AuditChain.Genesis;
         await DbCommands.ExecAsync(c, t, $"UPDATE {_sql.Table("Audit")} SET {_sql.Name("PrevHash")}=@PrevHash,{_sql.Name("Hash")}=@Hash WHERE {_sql.Name("Seq")}=@Seq", ct,
